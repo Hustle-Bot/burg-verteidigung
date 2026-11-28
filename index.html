@@ -171,6 +171,8 @@ p{color:#d6defc}
 #preview b,#overlay h2,.card .t,.droptab td,.droptab td:last-child,.perk b,.perk .pd,.stat b{color:#fff}
 .perk .pd{color:#d6defc}
 #preview{color:#d6defc}
+#top{flex-wrap:wrap;row-gap:6px}
+@media (max-width:600px){#top .pill{font-size:13px} #gold{max-width:64px;overflow:hidden;text-overflow:ellipsis}}
 </style>
 </head>
 <body>
@@ -323,7 +325,7 @@ const PERKS=[
   {id:"cannonUp",r:"common",icon:"🧨",name:"Schwarzpulver",desc:"Kanonen +20 % Schaden",mod:M=>M.typeDmg.cannon*=1.2},
   {id:"frostUp",r:"common",icon:"🌨️",name:"Kältezauber",desc:"Eistürme bremsen 8 % stärker",mod:M=>M.slowAdd+=.08},
   {id:"spell12",r:"common",icon:"🧘",name:"Meditation",desc:"Zauber laden 12 % schneller",mod:M=>M.spellCd*=.88},
-  {id:"herolvl",r:"common",icon:"📖",name:"Heldentraining",desc:"Dein Held steigt 1 Stufe auf",now:()=>{ if(S.hero){ S.hero.lvl=Math.min(10,S.hero.lvl+1); } },once:1},
+  {id:"herolvl",r:"common",icon:"📖",name:"Heldentraining",desc:"Dein Held steigt 1 Stufe auf",now:()=>{ if(S.hero){ S.hero.lvl=Math.min(HERO_MAX,S.hero.lvl+1); S.hero.st=heroStats(); } },once:1},
   {id:"dmg15",r:"rare",icon:"🔨",name:"Schmiedekunst",desc:"+15 % Schaden",mod:M=>M.dmgMul*=1.15},
   {id:"spd15",r:"rare",icon:"💨",name:"Adrenalin",desc:"+15 % Angriffstempo",mod:M=>M.rateMul*=1.15},
   {id:"rng12",r:"rare",icon:"🗼",name:"Wachtürme",desc:"+12 % Reichweite",mod:M=>M.rangeMul*=1.12},
@@ -625,7 +627,12 @@ function placeHeroAuto(){
   for(let x=1;x<COLS-1;x++) for(let y=0;y<ROWS;y++){ if(!canBuild(x,y)) continue; let s=0; for(const k of pathSet){ const [a,b]=k.split(",").map(Number); if(Math.hypot(a-x,b-y)<=2) s++; } s-=Math.abs(x-7)*.3; if(s>bs){ bs=s; best=[x,y]; } }
   S.hero={c:best[0],r:best[1],x:best[0]+.5,y:best[1]+.5,lvl:1,xp:0,cd:0,kick:0,ang:0,kills:0}; S.hero.st=heroStats();
 }
-function heroXp(n){ const h=S.hero; if(!h||h.lvl>=10) return; h.xp+=n; const need=8+h.lvl*6; if(h.xp>=need){ h.xp-=need; h.lvl++; h.st=heroStats(); addText(h.x,h.y-.5,"Stufe "+h.lvl+"!","#9fe3ff"); SND.play("up"); } }
+const sps=r=>{ const v=1/Math.max(.001,r||1); return v>=10?Math.round(v)+'':v.toFixed(1).replace('.',','); };
+const fmtN=n=>n>=1e9?(n/1e9).toFixed(1).replace('.',',')+' Mrd':n>=1e6?(n/1e6).toFixed(1).replace('.',',')+' Mio':n>=1e4?Math.round(n/1e3)+'k':Math.round(n)+'';
+const HERO_MAX=30, HERO_XPMAX=10;
+const heroCost=()=>Math.round(70*S.hero.lvl*(1+S.hero.lvl*.12));
+function heroTrain(){ const h=S.hero; if(!h||h.lvl>=HERO_MAX) return; const c=heroCost(); if(S.gold<c){ toast("Nicht genug Gold"); SND.play("err"); return; } S.gold-=c; h.lvl++; h.xp=0; h.st=heroStats(); recalcAll(); addText(h.x,h.y-.5,"Stufe "+h.lvl+"!","#9fe3ff"); SND.play("up"); refresh(); }
+function heroXp(n){ const h=S.hero; if(!h||h.lvl>=HERO_XPMAX) return; h.xp+=n; const need=8+h.lvl*6; if(h.xp>=need){ h.xp-=need; h.lvl++; h.st=heroStats(); addText(h.x,h.y-.5,"Stufe "+h.lvl+"!","#9fe3ff"); SND.play("up"); } }
 
 function setupMap(map){ loadMap(map); S.obst=makeObstacles(); buildBg(); }
 function applyChal(fresh){ const c=S.chal; if(c==="rich"){ S.mods.goldMul*=2; if(fresh) S.lives=10; } if(c==="poor") S.mods.costMul*=1.5; if(c==="glass"){ S.mods.dmgMul*=1.5; if(fresh) S.lives=5; } }
@@ -1471,7 +1478,7 @@ function hud(){
   const sb=$("start"); sb.disabled=!canStart();
   sb.textContent = S.running ? (S.queue.length?"Welle läuft …":"⏩ Welle "+(S.wave+1)+" (+"+earlyBonus()+")") : "▶ Welle "+(S.wave+1);
   for(const [kind,k,el] of slotEls){ if(kind!=="tower") continue; el.classList.toggle("poor",S.gold<costOf(k)); el.classList.toggle("sel",S.build===k); }
-  const up=$("up"); if(up&&S.sel&&S.sel.type) up.disabled=S.gold<upCost(S.sel);
+  const up=$("up"); if(up&&S.sel&&S.sel.type) up.disabled=S.gold<upCost(S.sel); const ht=$("htrain"); if(ht&&S.hero) ht.disabled=S.gold<heroCost();
   if(S.sel&&S.sel.type) document.querySelectorAll("[data-spec]").forEach(b=>b.disabled=S.gold<upCost(S.sel));
   $("auto").classList.toggle("on",S.auto); $("speed").textContent=S.speed+"×"; $("mute").textContent=SND.muted?"🔇":"🔊";
   const n=S.wave+1, c=waveCounts(n);
@@ -1487,7 +1494,7 @@ function refresh(){
   const info=$("info"); let h="";
   if(S.sel && S.sel===S.hero){
     const H=HEROES[S.heroId], hh=S.hero;
-    h='<b>'+H.icon+' '+H.name+'</b><span class="mut">Stufe '+hh.lvl+'/10 · Schaden '+Math.round(hh.st.dmg)+' · '+H.passive+'</span><span class="spacer"></span><button id="mv">↔ Versetzen</button>';
+    h='<b>'+H.icon+' '+H.name+'</b><span class="mut">Stufe '+hh.lvl+'/'+HERO_MAX+' · Schaden '+fmtN(hh.st.dmg)+' · '+sps(hh.st.rate)+' Schuss/s · Reichweite '+hh.st.range.toFixed(1)+' · '+H.passive+'</span><span class="spacer"></span>'+(hh.lvl<HERO_MAX?'<button id="htrain" class="primary">⬆ Training Stufe '+(hh.lvl+1)+' ('+heroCost()+' 🪙)</button>':'<span class="mut">Max. Stufe 🌟</span>')+'<button id="mv">↔ Versetzen</button>';
   } else if(S.sel && S.sel.obst){
     const o=S.sel; h='<b>'+o.icon+' '+o.name+'</b><span class="mut">Blockiert einen Bauplatz.</span><span class="spacer"></span><button id="chop" class="primary">🪓 Entfernen ('+chopCost()+' 🪙)</button>';
   } else if(S.sel){
@@ -1495,7 +1502,7 @@ function refresh(){
     h='<b>'+b.icon+" "+tName(t.type,t.tier)+'</b><span class="mut">'+TIERN[t.tier-1]+' · Stufe '+t.lvl+'/'+MAXLVL+' · ';
     if(t.type==="mine") h+='bringt '+st.income+' 🪙 pro Welle';
     else if(t.type==="shrine") h+='stärkt Türme im Umkreis: +'+Math.round(st.aura*100)+' % Schaden, +'+Math.round(st.aura*50)+' % Tempo';
-    else h+='Schaden '+Math.round(st.dmg)+(t.type==="sun"?'/Tick, steigt bis ×6':'')+(st.push?' · Rückstoß '+st.push.toFixed(1):'')+(t.type==="poison"?' Gift/s':'')+' · Reichweite '+st.range.toFixed(1)+(st.slow?' · Bremsen '+Math.round(st.slow*100)+' %':'')+(st.chain?' · '+st.chain+' Sprünge':'')+(st.multi?' · '+st.multi+' Ziele':'')+' · '+t.kills+' Kills';
+    else h+='Schaden '+fmtN(st.dmg)+(t.type==="sun"?'/Tick (steigt bis ×6)':'')+(t.type==="poison"?' Gift/s':'')+' · ⚡ '+sps(st.rate)+(t.type==="sun"?' Ticks/s':' Schuss/s')+(S.mods.double&&t.type!=="lightning"&&t.type!=="electro"?' (je 2 Ziele)':'')+(st.push?' · Rückstoß '+st.push.toFixed(1):'')+' · Reichweite '+st.range.toFixed(1)+(st.slow?' · Bremsen '+Math.round(st.slow*100)+' %':'')+(st.chain?' · '+st.chain+' Sprünge':'')+(st.multi?' · '+st.multi+' Ziele':'')+' · '+t.kills+' Kills';
     h+='</span><span class="spacer"></span>';
     if(st.shrineBuff) h=h.replace('</span><span class="spacer">',' · ⛪ +'+Math.round(st.shrineBuff*100)+' %</span><span class="spacer">');
     if(t.type!=="mine"&&t.type!=="shrine") h+='<button id="mode" title="Wen soll der Turm angreifen? (Z)">🎯 '+MODES.find(m=>m[0]===t.mode)[1]+'</button>';
@@ -1515,6 +1522,7 @@ function refresh(){
   if($("sell")) $("sell").onclick=()=>sell(S.sel);
   if($("mode")) $("mode").onclick=()=>cycleMode(S.sel);
   if($("chop")) $("chop").onclick=()=>chop(S.sel);
+  if($("htrain")) $("htrain").onclick=heroTrain;
   if($("mv")) $("mv").onclick=()=>{ S.moveHero=true; S.sel=null; refresh(); };
   if($("cancel")) $("cancel").onclick=()=>{ S.casting=null; S.moveHero=false; refresh(); };
   hud();
