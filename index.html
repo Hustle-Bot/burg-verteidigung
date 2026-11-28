@@ -173,6 +173,23 @@ p{color:#d6defc}
 #preview{color:#d6defc}
 #top{flex-wrap:wrap;row-gap:6px}
 @media (max-width:600px){#top .pill{font-size:13px} #gold{max-width:64px;overflow:hidden;text-overflow:ellipsis}}
+/* ===== Effekt-Karten v2 ===== */
+.perks{gap:14px}
+.perk{position:relative;background:#1a2557;background:radial-gradient(130% 75% at 50% 30%,color-mix(in srgb,var(--rc) 38%,#1a2557) 0%,#1a2557 72%);border:4px solid var(--ink);box-shadow:0 6px 0 var(--ink),inset 0 0 0 2px color-mix(in srgb,var(--rc) 55%,transparent);transition:transform .15s,box-shadow .15s;gap:8px;padding:0 12px 16px;min-height:250px}
+.perk:hover{transform:translateY(-5px) scale(1.02)}
+.perk:active{transform:translateY(2px) scale(.98)}
+.perk .rar{font-size:15px;letter-spacing:.14em;padding:7px 0 6px;background:linear-gradient(180deg,color-mix(in srgb,var(--rc) 70%,#fff),var(--rc));text-shadow:0 2px 0 rgba(0,0,0,.35)}
+.perk .rar i{display:block;font-style:normal;font-size:11px;letter-spacing:.2em;opacity:.9;margin-top:1px;color:#fff6c8}
+.perk .pi{font-size:52px;width:92px;height:92px;display:grid;place-items:center;border-radius:50%;margin:4px auto 0;background:radial-gradient(circle,color-mix(in srgb,var(--rc) 65%,transparent) 0%,transparent 68%);filter:drop-shadow(0 5px 0 rgba(0,0,0,.35));animation:float 2.6s ease-in-out infinite}
+.perk b{font-size:23px;color:#fff;text-shadow:0 3px 0 var(--ink),2px 0 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink);line-height:1.1}
+.perk .pd{font-size:15px;line-height:1.4;color:#eef2ff;background:rgba(0,0,0,.28);border:2px solid rgba(255,255,255,.08);border-radius:12px;padding:9px 10px;width:100%;font-weight:700}
+.perk.r-legendary,.perk.r-mythic{overflow:hidden}
+.perk.r-legendary:after,.perk.r-mythic:after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.28),transparent);transform:skewX(-18deg);animation:shine 2.4s ease-in-out infinite;pointer-events:none}
+@keyframes shine{0%{left:-60%}60%,100%{left:130%}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@media (max-width:600px){.perk{min-height:0;padding:0 12px 12px}.perk .pi{width:62px;height:62px;font-size:38px;margin:0}.perk b{font-size:20px}.perk .pd{font-size:14px}}
+.perk .rar{text-align:center;box-sizing:border-box}
+@media (max-width:600px){.perk .rar{width:calc(100% + 24px);margin:0 -12px 4px;padding:6px 10px 5px}.perk .rar i{display:inline;margin-left:8px}.perk .pd{padding:7px 9px}.perk{gap:6px 12px}}
 </style>
 </head>
 <body>
@@ -1003,6 +1020,7 @@ const earlyBonus=()=>10+S.wave*2;
 function startWave(){
   if(!canStart()) return;
   if(S.running){ const b=earlyBonus(); addGold(b); toast("⏩ Früh geholt: +"+b+" 🪙"); S.stats.early++; if(S.stats.early>=5) unlock("early"); }
+  if(!S.running&&!S.over&&S.wave>0) saveGame();
   if(S.recBase===undefined) S.recBase=PROF.best[bestKey()]||0;
   S.autoT=-1; if(!S.running) S.waveT0=S.time; S.wave++; const sc=waveScale(S.mode==="bossrush"?S.wave*2:S.wave)*DIFF[S.diff].hp*(S.chal==="swarm"?.5:1), list=waveList(S.wave);
   if(!S.running) S.shieldLeft=S.mods.shield;
@@ -1206,7 +1224,7 @@ function applyPerk(p){
   toast(p.icon+" "+p.name+" aktiviert!","ach");
 }
 function perkCards(opts,price){
-  return '<div class="perks">'+opts.map((p,i)=>'<button class="perk r-'+p.r+'" data-i="'+i+'"><span class="rar">'+RAR[p.r].name+'</span><span class="pi">'+p.icon+'</span><b>'+p.name+'</b><span class="pd">'+pdesc(p)+'</span>'+(price?'<span style="color:var(--gold);font-weight:900">'+price+' 🪙</span>':'')+'</button>').join("")+'</div>';
+  return '<div class="perks">'+opts.map((p,i)=>'<button class="perk r-'+p.r+'" data-i="'+i+'"><span class="rar">'+RAR[p.r].name+'<i>'+'★'.repeat(({common:1,rare:2,epic:3,legendary:4,mythic:5})[p.r])+'</i></span><span class="pi">'+p.icon+'</span><b>'+p.name+'</b><span class="pd">'+pdesc(p)+'</span>'+(price?'<span style="color:var(--gold);font-weight:900">'+price+' 🪙</span>':'')+'</button>').join("")+'</div>';
 }
 function showPerkPick(){
   if(!S.offer){ S.offerBig=S.bigQueue>0; S.offer=S.offerBig?rollBig(3):rollPerks(3); S.rerolls=1; }
@@ -1260,7 +1278,7 @@ function showPerkList(back){
   $("back").onclick=back;
 }
 function showPerkInfo(p,back,n){
-  overlay('<div class="perk r-'+p.r+'" style="margin:0 auto;max-width:300px;min-height:0"><span class="rar">'+RAR[p.r].name+'</span><span class="pi">'+p.icon+'</span><b>'+p.name+'</b><span class="pd">'+pdesc(p)+'</span></div>'+
+  overlay('<div class="perk r-'+p.r+'" style="margin:0 auto;max-width:300px;min-height:0"><span class="rar">'+RAR[p.r].name+'<i>'+'★'.repeat(({common:1,rare:2,epic:3,legendary:4,mythic:5})[p.r])+'</i></span><span class="pi">'+p.icon+'</span><b>'+p.name+'</b><span class="pd">'+pdesc(p)+'</span></div>'+
     '<p style="margin-top:12px">'+(p.unique?'Einzigartig – kann nur einmal gezogen werden.':p.once?'Wirkt sofort einmalig.':'Stapelbar – mehrfach ziehen verstärkt den Effekt.')+(n?'<br>Du hast ihn <b>'+n+'×</b>.':'')+'</p><div class="btns"><button class="primary" id="back">Zurück</button></div>');
   $("back").onclick=back;
 }
@@ -1612,7 +1630,10 @@ window.addEventListener("keydown",ev=>{
   else if(k==="u"&&S.sel&&S.sel.type) upgrade(S.sel); else if(k==="z"&&S.sel&&S.sel.type&&S.sel.type!=="mine"&&S.sel.type!=="shrine"&&S.sel.type!=="bell") cycleMode(S.sel);
 });
 window.addEventListener("resize",resize);
-document.addEventListener("visibilitychange",()=>{ if(document.hidden && !SET.bg && S && !S.over && !S.paused) togglePause(); bgLast=performance.now(); });
+function saveAll(){ try{ saveProfile(); if(S&&!S.over&&!S.running&&S.wave>0) saveGame(); }catch(e){} }
+addEventListener("pagehide",saveAll); addEventListener("beforeunload",saveAll);
+try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){}
+document.addEventListener("visibilitychange",()=>{ if(document.hidden) saveAll(); if(document.hidden && !SET.bg && S && !S.over && !S.paused) togglePause(); bgLast=performance.now(); });
 
 /* =================== Burghof =================== */
 let hubTab="play";
