@@ -291,7 +291,7 @@ const PERKS=[
   {id:"volt",r:"rare",icon:"🔋",name:"Hochspannung",desc:"Elektro- & Blitztürme: +1 Ziel",mod:M=>M.extraTargets+=1},
   {id:"interest",r:"rare",icon:"🏦",name:"Zinsen",desc:"Nach jeder Welle +10 % deines Golds (max. 100)",mod:M=>M.interest=true,unique:1},
   {id:"herodmg",r:"rare",icon:"🦸",name:"Heldenmut",desc:"Dein Held macht +50 % Schaden",mod:M=>M.heroMul*=1.5},
-  {id:"insane",r:"legendary",icon:"⚡",name:"Turbo-Wahnsinn",desc:"+300 % Angriffstempo – alle Türme schießen 4× so schnell",mod:M=>M.rateMul*=4,unique:1},
+  {id:"insane",r:"legendary",icon:"⚡",name:"Turbo-Wahnsinn",desc:"+300 % Angriffstempo – alle Türme schießen 4× so schnell. Stapelbar! Über dem Tempo-Limit wird der Rest zu Schaden",mod:M=>M.rateMul*=4},
   {id:"frenzy",r:"epic",icon:"💢",name:"Kampfrausch",desc:"+50 % Angriffstempo",mod:M=>M.rateMul*=1.5},
   {id:"runes",r:"epic",icon:"✨",name:"Runenklingen",desc:"+35 % Schaden",mod:M=>M.dmgMul*=1.35},
   {id:"crit",r:"epic",icon:"🎯",name:"Kritische Treffer",desc:"+15 % Chance auf doppelten Schaden (max. 60 %)",mod:M=>M.crit=Math.min(.6,M.crit+.15)},
@@ -516,7 +516,7 @@ function baseStats(t){
     multi:b.multi?b.multi+(tier-1)+M.extraTargets+(M.double?1:0):0,
     income:b.income?Math.round(b.income[l]*(1+.4*lB)*(1+.35*(tier-1))*wsMul*M.mineMul):0 };
 }
-function recalcAll(){ for(const t of S.towers) if(t.type==="shrine") t.st=stats(t); for(const t of S.towers) if(t.type!=="shrine") t.st=stats(t); for(const t of S.towers) if(t.st&&t.st.rate) t.st.rate=Math.max(.05,t.st.rate); if(S.hero) S.hero.st=heroStats(); }
+function recalcAll(){ for(const t of S.towers) if(t.type==="shrine") t.st=stats(t); for(const t of S.towers) if(t.type!=="shrine") t.st=stats(t); for(const t of S.towers) if(t.st&&t.st.rate&&t.st.rate<.05){ if(t.st.dmg) t.st.dmg*=.05/t.st.rate; t.st.rate=.05; } if(S.hero) S.hero.st=heroStats(); }
 const costOf=k=>Math.round(TT[k].cost*S.mods.costMul);
 const upCost=t=>Math.round(TT[t.type].cost*.75*t.lvl*(t.lvl>=4?1.6:1)*S.mods.upMul);
 const sellVal=t=>Math.floor(t.spent*(S.running?.7:.8));
