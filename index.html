@@ -268,6 +268,7 @@ const TT={
   sun:      {icon:"☀️",cost:120,range:2.6,rate:.1, dmg:3, beam:1,air:1,color:"#f0a020",desc:"Strahl wird am selben Ziel immer stärker",price:350,tiers:["Sonnenturm","Brennglas","Sonnenspiegel","Sonnentempel"]},
   ballista: {icon:"🎯",cost:130,range:4.2,rate:2.2,dmg:85,air:1,color:"#b55a34",spd:15,desc:"Riesige Reichweite, durchschlägt Rüstung",mode:"strong",price:400,tiers:["Balliste","Schwere Balliste","Riesenarmbrust","Titanenspeer"]},
   shrine:   {icon:"⛪",cost:150,range:1.6,aura:.2,color:"#e6dcc0",desc:"Stärkt Türme in der Nähe (+20 % Schaden)",price:450,tiers:["Schrein","Tempel","Kathedrale","Himmelsdom"]},
+  bell:     {icon:"🔔",cost:110,range:1.8,color:"#e8c25a",desc:"Schützt Türme im Umkreis vor Betäubung, Frost und Verlangsamung",price:150,tiers:["Wachglocke","Bronzeglocke","Goldglocke","Himmelsglocke"]},
   mine:     {icon:"💰",cost:100,income:[15,25,40,60],color:"#d1a032",desc:"Bringt Gold nach jeder Welle",price:200,tiers:["Goldmine","Goldgrube","Schatzkammer","Königsschatz"]}
 };
 const TKEYS=Object.keys(TT);
@@ -294,8 +295,13 @@ const ET={
   shade: {name:"Schattenläufer",icon:"🥷",hp:160,speed:1.3,gold:16,r:.25,gap:.9,hid:1},
   firebird:{name:"Feuervogel",icon:"🐦",hp:240,speed:.9,gold:22,r:.27,gap:1.2,fly:1,revive:1},
   colossus:{name:"Kristallkoloss",icon:"💎",hp:1100,speed:.45,gold:45,r:.38,gap:2.2,armor:8,noSlow:1,stunImm:1},
-  voidling:{name:"Leerenwandler",icon:"🌀",hp:300,speed:.8,gold:24,r:.27,gap:1.1,blink:1}
+  voidling:{name:"Leerenwandler",icon:"🌀",hp:300,speed:.8,gold:24,r:.27,gap:1.1,blink:1},
+  icewitch:{name:"Eishexe",icon:"🧊",hp:140,speed:.85,gold:18,r:.26,gap:1.6,freezer:1},
+  thunderorc:{name:"Donnerork",icon:"⚡",hp:260,speed:.75,gold:22,r:.3,gap:1.8,stunner:1},
+  mudcrawler:{name:"Schlammschnecke",icon:"🐌",hp:220,speed:.6,gold:16,r:.28,gap:1.4,slower:1},
+  lichking:{name:"Lichkönig",icon:"☠️",hp:2600,speed:.4,gold:400,r:.5,gap:3,lives:20,armor:6,boss:1,summonBoss:1,desc:"Beschwört die Bosse vergangener Wellen"}
 };
+const DISRUPT=[[6,"icewitch",.25],[10,"mudcrawler",.25],[14,"thunderorc",.2]];
 const NEW_ENEMY=[[22,"ghost",.8],[26,"beetle",.5],[32,"shaman",.25],[38,"slime",.4],[44,"shade",.6],[52,"firebird",.4],[60,"colossus",.2],[70,"voidling",.4]];
 const SPELLS={ meteor:{name:"Meteor",icon:"☄️",cd:35,desc:"Tippe danach aufs Feld"}, ice:{name:"Eiszeit",icon:"🧊",cd:50,desc:"Alle Gegner 4 s langsam"} };
 const HEROES={
@@ -402,7 +408,7 @@ const CHESTS={
 };
 const MODES=[["first","Erster"],["last","Letzter"],["strong","Stärkster"],["close","Nächster"]];
 const OBST={wiese:[["🌳","Baum"],["🪨","Felsen"],["🌲","Tanne"]],wueste:[["🌵","Kaktus"],["🪨","Felsen"],["🦴","Knochen"]],schnee:[["🌲","Tanne"],["🪨","Felsen"],["⛄","Schneemann"]],vulkan:[["🪨","Felsen"],["🔥","Feuer"],["💀","Schädel"]]};
-const ENEMY_DESC={ghost:"Ab Welle 22 · Weicht 30 % der Treffer aus",beetle:"Ab Welle 26 · Extrem dicke Rüstung – Balliste & rüstungsbrechende Türme helfen",shaman:"Ab Welle 32 · Macht Gegner in der Nähe 35 % schneller",slime:"Ab Welle 38 · Zerfällt beim Tod in 2 Schleimchen",slimelet:"Entsteht aus dem Riesenschleim",shade:"Ab Welle 44 · Unsichtbar! Nur Türme ab Stufe 4 sehen ihn (oder ganz nah)",firebird:"Ab Welle 52 · Fliegt und steht einmal mit halbem Leben wieder auf",colossus:"Ab Welle 60 · Riesig, gepanzert, kaum zu bremsen oder zu betäuben",voidling:"Ab Welle 70 · Teleportiert sich alle paar Sekunden ein Stück nach vorne",goblin:"Standard-Gegner",wolf:"Sehr schnell, wenig Leben",bat:"Fliegt direkt zur Burg – Kanonen & Wind treffen nicht",orc:"Viel Leben, langsam",knight:"Rüstung: kleine Treffer machen kaum Schaden",vamp:"Heilt Gegner in der Nähe",treasure:"Bringt eine Silbertruhe, wenn du ihn erwischst",snake:"Entsteht, wenn die Hydra stirbt",skel:"Wird vom Nekromanten gerufen"};
+const ENEMY_DESC={icewitch:"Nur im Unendlich-Modus, ab Welle 6 · Friert alle 5 s einen Turm ein – die 🔔 Glocke schützt",mudcrawler:"Nur im Unendlich-Modus, ab Welle 10 · Türme in seiner Nähe schießen 40 % langsamer – die 🔔 Glocke schützt",thunderorc:"Nur im Unendlich-Modus, ab Welle 14 · Betäubt alle 6 s Türme in der Nähe – die 🔔 Glocke schützt",ghost:"Ab Welle 22 · Weicht 30 % der Treffer aus",beetle:"Ab Welle 26 · Extrem dicke Rüstung – Balliste & rüstungsbrechende Türme helfen",shaman:"Ab Welle 32 · Macht Gegner in der Nähe 35 % schneller",slime:"Ab Welle 38 · Zerfällt beim Tod in 2 Schleimchen",slimelet:"Entsteht aus dem Riesenschleim",shade:"Ab Welle 44 · Unsichtbar! Nur Türme ab Stufe 4 sehen ihn (oder ganz nah)",firebird:"Ab Welle 52 · Fliegt und steht einmal mit halbem Leben wieder auf",colossus:"Ab Welle 60 · Riesig, gepanzert, kaum zu bremsen oder zu betäuben",voidling:"Ab Welle 70 · Teleportiert sich alle paar Sekunden ein Stück nach vorne",goblin:"Standard-Gegner",wolf:"Sehr schnell, wenig Leben",bat:"Fliegt direkt zur Burg – Kanonen & Wind treffen nicht",orc:"Viel Leben, langsam",knight:"Rüstung: kleine Treffer machen kaum Schaden",vamp:"Heilt Gegner in der Nähe",treasure:"Bringt eine Silbertruhe, wenn du ihn erwischst",snake:"Entsteht, wenn die Hydra stirbt",skel:"Wird vom Nekromanten gerufen"};
 const SPECS={
   arrow:[{n:"Scharfschützen",i:"🎯",d:"+60 % Schaden, +25 % Reichweite",m:{dmg:1.6,range:1.25}},{n:"Pfeilhagel",i:"🏹",d:"+90 % Angriffstempo",m:{rate:1.9}}],
   cannon:[{n:"Belagerung",i:"💥",d:"+80 % Schaden, größere Explosion",m:{dmg:1.8,splashMul:1.35}},{n:"Brandbomben",i:"🔥",d:"+50 % Tempo, setzt Gegner in Brand",m:{rate:1.5,burn:1}}],
@@ -529,6 +535,7 @@ function makeWave(n){
   if(n>=6) add("knight",Math.floor((Math.min(n,50)-4)*.6));
   if(n>=8) add("vamp",Math.floor((Math.min(n,50)-6)/2));
   for(const [w0,t,rt] of NEW_ENEMY) if(n>=w0) add(t,Math.max(1,Math.floor(Math.min(n-w0+2,60)*rt)));
+  if(S&&perksOn()) for(const [w0,t,rt] of DISRUPT) if(n>=w0) add(t,Math.max(1,Math.floor(Math.min(n-w0+3,40)*rt)));
   const r=rng(n*7919+13);
   for(let i=g.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [g[i],g[j]]=[g[j],g[i]]; }
   if(n%10===0){ g.push(BOSSES[(n/10-1)%BOSSES.length]); if(n>=60) g.push(BOSSES[(n/10)%BOSSES.length]); }
@@ -762,6 +769,7 @@ function olFill(fill){ ctx.fillStyle=fill; ctx.fill(); ctx.stroke(); }
 function drawTower(t,ghost){
   const x=t.x*T, y=t.y*T, k=t.kick||0, tier=t.tier||1, c=towerSprite(t.type,tier,Math.min(MAXLVL,t.lvl||1));
   if(ghost) ctx.globalAlpha=.6;
+  const stunT=!ghost&&S.time<(t.stunUntil||0);
   ctx.drawImage(c,x-T*.6,y-T*.78,c.width/DPR,c.height/DPR);
   const top=y-T*.24, a=t.ang||-Math.PI/2, lw=Math.max(1.5,T*.04);
   if(t.lvl>=4&&!ghost){ ctx.strokeStyle="rgba(255,215,70,"+(.4+.3*Math.sin(S.time*4+t.c))+")"; ctx.lineWidth=Math.max(2,T*.05); ctx.beginPath(); ctx.ellipse(x,y+T*.28,T*.48,T*.17,0,0,7); ctx.stroke(); }
@@ -794,16 +802,22 @@ function drawTower(t,ghost){
   else if(t.type==="sun"){ ctx.beginPath(); rr(ctx,-T*.035,-T*.27,T*.07,T*.27,T*.02); olFill("#b98a3a"); ctx.translate(0,-T*.34); const r0=T*(.15+.015*(t.ramp||0));
     ctx.save(); ctx.rotate(S.time*.8); ctx.fillStyle="#ffb300"; for(let i=0;i<8;i++){ ctx.rotate(Math.PI/4); ctx.beginPath(); ctx.moveTo(r0*.9,-r0*.25); ctx.lineTo(r0*1.6,0); ctx.lineTo(r0*.9,r0*.25); ctx.closePath(); olFill("#ffb300"); } ctx.restore();
     ctx.beginPath(); ctx.arc(0,0,r0,0,7); olFill("#ffe14a"); ctx.fillStyle="#fff7c8"; ctx.beginPath(); ctx.arc(-r0*.3,-r0*.3,r0*.35,0,7); ctx.fill(); }
+  else if(t.type==="bell"){ const sw=Math.sin(S.time*3+(t.c||0))*.25; ctx.beginPath(); rr(ctx,-T*.18,-T*.5,T*.36,T*.06,T*.02); olFill("#7a5a2a"); ctx.rotate(sw);
+    ctx.beginPath(); ctx.moveTo(-T*.05,-T*.44); ctx.quadraticCurveTo(-T*.16,-T*.42,-T*.17,-T*.2); ctx.lineTo(-T*.22,-T*.08); ctx.lineTo(T*.22,-T*.08); ctx.lineTo(T*.17,-T*.2); ctx.quadraticCurveTo(T*.16,-T*.42,T*.05,-T*.44); ctx.closePath(); olFill("#ffd23f");
+    ctx.beginPath(); ctx.arc(0,-T*.06,T*.045,0,7); olFill("#b9862a"); ctx.fillStyle="rgba(255,255,255,.5)"; ctx.fillRect(-T*.11,-T*.36,T*.04,T*.2); }
   else if(t.type==="shrine"){ const p=.5+.5*Math.sin(S.time*2+(t.c||0)); ctx.fillStyle="rgba(255,240,150,"+(.2+.2*p)+")"; ctx.beginPath(); ctx.arc(0,-T*.24,T*.34,0,7); ctx.fill();
     ctx.beginPath(); rr(ctx,-T*.04,-T*.46,T*.08,T*.38,T*.02); olFill("#ffe07a"); ctx.beginPath(); rr(ctx,-T*.14,-T*.36,T*.28,T*.08,T*.02); olFill("#ffe07a");
     ctx.strokeStyle="rgba(255,215,70,"+(.6+.4*p)+")"; ctx.lineWidth=Math.max(2,T*.04); ctx.beginPath(); ctx.ellipse(0,-T*.55,T*.11,T*.04,0,0,7); ctx.stroke(); }
   ctx.restore();
   if(!ghost&&t.spec!=null){ const cs=chosenSpecs(t); cs.forEach((sp,i)=>{ const bx=x+T*.36, by=y-T*.66+i*T*.26; ctx.fillStyle=i===2?"#ffd23f":"#fff"; ctx.strokeStyle=INK; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(bx,by,T*.13,0,7); ctx.fill(); ctx.stroke(); drawEmoji(sp.i,bx,by,T*.17); }); }
+  if(stunT){ if(t.frozen){ ctx.fillStyle="rgba(170,225,255,.55)"; ctx.strokeStyle="#e8f8ff"; ctx.lineWidth=2; ctx.beginPath(); rr(ctx,x-T*.4,y-T*.7,T*.8,T*.95,T*.12); ctx.fill(); ctx.stroke(); drawEmoji("❄️",x,y-T*.25,T*.3); }
+    else drawEmoji("💫",x,y-T*.85,T*.3); }
+  else if(!ghost&&S.time<(t.slowUntil||0)) drawEmoji("🐌",x-T*.32,y-T*.62,T*.22);
   ctx.globalAlpha=1;
 }
 /* ===== Cartoon-Gegner ===== */
 const EC={goblin:["#6cc24a","#4e9a32"],wolf:["#9aa3b5","#6f7890"],bat:["#8a5cc7","#5e3a96"],orc:["#8aa63a","#62802a"],knight:["#c6d1dd","#8e9cad"],vamp:["#3a2550","#e8e0f0"],treasure:["#ffd23f","#d79a10"],snake:["#3fbf8f","#2a8a66"],skel:["#f3f1e6","#c9c4b0"],
-  boss:["#e8483a","#a82a20"],ghost:["#eef3ff","#b9c4e6"],beetle:["#2f6e8a","#1b4357"],shaman:["#c98a3a","#8a5a20"],slime:["#7be05a","#4fae35"],slimelet:["#9cf07a","#5fbf45"],shade:["#2a2440","#141022"],firebird:["#ff8a2a","#e0441b"],colossus:["#7fe6ff","#3fb2d9"],voidling:["#8a4dff","#4b1fa8"],golem:["#9a948c","#6c665f"],hydra:["#3fbf8f","#2a8a66"],necro:["#6a45a8","#41286e"],demon:["#d83a3a","#8e1d1d"]};
+  boss:["#e8483a","#a82a20"],lichking:["#2a1f4a","#7a3fd0"],icewitch:["#4a8ad8","#2a5aa8"],thunderorc:["#8aa63a","#62802a"],mudcrawler:["#9a6a3a","#7a8a4a"],ghost:["#eef3ff","#b9c4e6"],beetle:["#2f6e8a","#1b4357"],shaman:["#c98a3a","#8a5a20"],slime:["#7be05a","#4fae35"],slimelet:["#9cf07a","#5fbf45"],shade:["#2a2440","#141022"],firebird:["#ff8a2a","#e0441b"],colossus:["#7fe6ff","#3fb2d9"],voidling:["#8a4dff","#4b1fa8"],golem:["#9a948c","#6c665f"],hydra:["#3fbf8f","#2a8a66"],necro:["#6a45a8","#41286e"],demon:["#d83a3a","#8e1d1d"]};
 function enemySprite(type,R,frame){
   const key="m"+type+"|"+Math.round(R*10)+"|"+frame+"|"+DPR; let c=spr.get(key); if(c) return c;
   const S2=Math.ceil(R*3.4*DPR); c=document.createElement("canvas"); c.width=S2; c.height=S2; const g=c.getContext("2d"); g.setTransform(DPR,0,0,DPR,0,0); g.translate(R*1.7,R*1.75);
@@ -865,7 +879,7 @@ function enemySprite(type,R,frame){
     E(u*.55,-u*.45,u*.5,u*.42,c1); tri([[.3,-.8],[.15,-1.3],[.5,-.85]],"#fff1c8"); tri([[.65,-.82],[.75,-1.3],[.85,-.75]],"#fff1c8");
     eyes(u*.6,-u*.55,u*.17,u*.13,true,"#ffb300"); g.fillStyle=INK; g.beginPath(); g.arc(u*.98,-u*.38,u*.05,0,7); g.fill();
     if(fr){ g.fillStyle="rgba(255,140,30,.85)"; g.beginPath(); g.moveTo(u*1.02,-u*.3); g.quadraticCurveTo(u*1.5,-u*.4,u*1.6,-u*.15); g.quadraticCurveTo(u*1.4,-u*.1,u*1.02,-u*.22); g.fill(); }
-  } else if(type==="necro"){
+  } else if(type==="necro"||type==="lichking"){
     tri([[-.85,.85],[-.45,-.55],[.45,-.55],[.85,.85]],c1); g.beginPath(); g.arc(0,-u*.45,u*.55,Math.PI,0); g.lineTo(u*.55,-u*.1); g.lineTo(-u*.55,-u*.1); g.closePath(); F(c2);
     E(0,-u*.3,u*.32,u*.3,"#f3f1e6"); g.fillStyle="#7bff8a"; for(const s of[-1,1]){ g.beginPath(); g.arc(s*u*.12,-u*.33,u*.07,0,7); g.fill(); }
     g.lineWidth=u*.12; g.beginPath(); g.moveTo(u*.85,u*.8); g.lineTo(u*.85,-u*.75); g.stroke(); g.lineWidth=lw; g.fillStyle="rgba(123,255,138,.5)"; g.beginPath(); g.arc(u*.85,-u*.85,u*.3,0,7); g.fill(); E(u*.85,-u*.85,u*.17,u*.17,"#7bff8a");
@@ -907,6 +921,15 @@ function enemySprite(type,R,frame){
     g.fillStyle="rgba(140,80,255,.35)"; g.beginPath(); g.arc(0,0,u*.95,0,7); g.fill();
     E(0,0,u*.7,u*.7,c1); g.strokeStyle="#d8c4ff"; g.lineWidth=lw*.8; g.beginPath(); for(let a=0;a<9;a+=.25){ const rr2=u*.08+a*u*.065; g.lineTo(Math.cos(a+(fr?1:0))*rr2,Math.sin(a+(fr?1:0))*rr2); } g.stroke(); g.strokeStyle=INK; g.lineWidth=lw;
     eyes(0,-u*.2,u*.24,u*.14,true,"#ff4dff");
+  } else if(type==="icewitch"){
+    tri([[-.75,.8],[-.35,-.25],[.35,-.25],[.75,.8]],c1); E(0,-u*.25,u*.38,u*.36,"#dff3ff"); tri([[-.6,-.4],[.05,-1.35],[.6,-.4]],c2); g.beginPath(); g.ellipse(0,-u*.42,u*.62,u*.1,0,0,7); F(c2);
+    eyes(0,-u*.22,u*.14,u*.1,true,"#3fb2ff"); g.lineWidth=u*.1; g.beginPath(); g.moveTo(-u*.8,u*.8); g.lineTo(-u*.8,-u*.5); g.stroke(); g.lineWidth=lw; tri([[-.8,-.85],[-.95,-.55],[-.8,-.4],[-.65,-.55]],"#bff0ff");
+  } else if(type==="thunderorc"){
+    E(0,u*.05,u*.92,u*.85,c1); eyes(0,-u*.2,u*.3,u*.17,true,"#ffd23f"); g.beginPath(); rr(g,-u*.42,u*.25,u*.84,u*.26,u*.1); F("#5a1e1e");
+    tri([[.1,-1.25],[-.25,-.55],[0,-.6],[-.2,-.05],[.35,-.75],[.08,-.72]],"#ffd23f");
+  } else if(type==="mudcrawler"){
+    E(-u*.05,u*.45,u*.95,u*.32,c2); E(-u*.15,-u*.05,u*.6,u*.58,c1); g.strokeStyle=INK; g.beginPath(); for(let a=0;a<12;a+=.3){ const r2=u*.05+a*u*.04; g.lineTo(-u*.15+Math.cos(a)*r2,-u*.05+Math.sin(a)*r2); } g.stroke();
+    E(u*.7,u*.2,u*.24,u*.26,c2); g.lineWidth=lw*.8; for(const dx of[.62,.82]){ g.beginPath(); g.moveTo(u*dx,u*.05); g.lineTo(u*(dx+.05),-u*.3); g.stroke(); g.fillStyle="#fff"; g.beginPath(); g.arc(u*(dx+.05),-u*.33,u*.07,0,7); g.fill(); g.stroke(); } g.lineWidth=lw;
   } else { E(0,0,u*.8,u*.8,c1); eyes(0,-u*.1,u*.25,u*.18,true); }
   spr.set(key,c); return c;
 }
@@ -993,12 +1016,13 @@ function startWave(){
   const ev=S.event&&S.event.wave===S.wave?S.event.id:null;
   if(mutN("wings")){ for(let i=0;i<list.length;i++) if(list[i]==="goblin"&&i%3===0) list[i]="bat"; }
   if(mutN("swarm")){ const extra=list.filter(t=>!ET[t].boss); const n=Math.floor(extra.length*.3*mutN("swarm")); for(let i=0;i<n;i++) list.push(extra[i%extra.length]); }
-  for(const type of list) S.queue.push({type,scale:sc,wave:S.wave,ev});
-  let wb=null; if(perksOn()&&S.wave%25===0){ wb=BOSSES[(S.wave/25-1)%BOSSES.length]; S.queue.push({type:wb,scale:sc,wave:S.wave,ev,elite:1}); }
+  const scE=sc*(S.mode==="endless"?1.5:1);
+  for(const type of list) S.queue.push({type,scale:scE,wave:S.wave,ev});
+  let wb=null; if(perksOn()&&S.wave%25===0){ wb=S.wave%100===0?"lichking":BOSSES[(S.wave/25-1)%BOSSES.length]; S.queue.splice(Math.floor(S.queue.length/4),0,{type:wb,scale:scE,wave:S.wave,ev,elite:wb==="lichking"?0:1}); }
   if(perksOn()&&S.wave>1&&(S.wave-1)%25===0&&!S.running){ const E=ERAS[era()]; toast(E[0]+" Ein neues Zeitalter beginnt: "+E[1]+"!","ach"); }
   if(!S.running) S.spawnT=0;
   S.running=true; S.pending++; if(perksOn()&&S.wave>20) recalcAll();
-  const bk=wb||bossIn(list); if(wb){ S.banner={text:"👑 Ur-"+ET[wb].name,sub:"WELTBOSS · 4× Leben – besiege ihn für die Meilenstein-Wahl!",t:0}; SND.play("boss"); } else if(bk){ S.banner={text:ET[bk].icon+" "+ET[bk].name,sub:ET[bk].desc,t:0}; SND.play("boss"); } else SND.play("wave");
+  const bk=wb||bossIn(list); if(wb==="lichking"){ S.banner={text:"☠️ Der Lichkönig",sub:"ÜBERBOSS · beschwört die Bosse vergangener Wellen!",t:0}; SND.play("boss"); } else if(wb){ S.banner={text:"👑 Ur-"+ET[wb].name,sub:"WELTBOSS · 4× Leben – besiege ihn für die Meilenstein-Wahl!",t:0}; SND.play("boss"); } else if(bk){ S.banner={text:ET[bk].icon+" "+ET[bk].name,sub:ET[bk].desc,t:0}; SND.play("boss"); } else SND.play("wave");
   refresh();
 }
 function spawn(q,d0){
@@ -1075,6 +1099,13 @@ function hit(s){
     addFx({x:s.tx,y:s.ty,r:.65,t:0,life:.3,c:"150,210,255"}); }
 }
 let DETECT=true;
+function protectedTower(t){ if(t.type==="bell") return true; for(const b of S.towers) if(b.type==="bell"&&b.st&&Math.hypot(b.x-t.x,b.y-t.y)<=b.st.range+.01) return true; return false; }
+function disrupt(e,kind,radius,dur,n){ const L=[]; for(const t of S.towers){ const d=Math.hypot(t.x-e.x,t.y-e.y); if(d<=radius) L.push([d,t]); } L.sort((a,b)=>a[0]-b[0]); let hitN=0, blocked=0;
+  for(const [,t] of L.slice(0,n)){ if(protectedTower(t)){ blocked++; continue; } hitN++;
+    if(kind==="slow"){ t.slowUntil=S.time+dur; t.slowAmt=.4; } else { t.stunUntil=Math.max(t.stunUntil||0,S.time+dur); t.frozen=kind==="freeze"; }
+    if(S.bolts.length<40) S.bolts.push({pts:[{x:e.x,y:e.y},{x:t.x,y:t.y-.3}],t:0,life:.25,c:kind==="freeze"?"150,220,255":"255,230,90"}); }
+  if(blocked) addFx({x:e.x,y:e.y,r:.6,t:0,life:.3,c:"255,215,90"});
+  return hitN; }
 function bestTarget(x,y,range,air,mode,excl){
   const r2=range*range; let best=null, bv=-Infinity;
   for(const e of S.enemies){ if(e.dead||(e.fly&&!air)||e===excl) continue; const dx=e.x-x, dy=e.y-y, d2=dx*dx+dy*dy; if(d2>r2) continue; if(e.hid&&!DETECT&&d2>2.25) continue;
@@ -1258,6 +1289,13 @@ function update(dt){
     let f=(S.time<e.slowUntil?1-e.slowAmt:1)*(1-M.slowAll);
     if(hasteL.length) for(const h of hasteL) if(h!==e&&Math.abs(h.x-e.x)<1.6&&Math.hypot(h.x-e.x,h.y-e.y)<1.6){ f*=1.35; break; } if(EB.noSlow) f=Math.max(f,.8); if(S.time<e.stunUntil) f=EB.boss?.3:EB.stunImm?.6:0;
     if(EB.rage && e.hp<e.max*.5) f*=1.8;
+    if(S.time>=e.stunUntil){
+      if(EB.freezer){ e.abT=(e.abT===undefined?2+Math.random()*2:e.abT)-dt; if(e.abT<=0){ e.abT=5; disrupt(e,"freeze",2.5,2.5,1); } }
+      if(EB.stunner){ e.abT=(e.abT===undefined?3+Math.random()*2:e.abT)-dt; if(e.abT<=0){ e.abT=6; if(disrupt(e,"stun",1.8,1.5,6)) addFx({x:e.x,y:e.y,r:1.8,t:0,life:.4,c:"255,230,90"}); } }
+      if(EB.slower){ e.abT=(e.abT===undefined?.5:e.abT)-dt; if(e.abT<=0){ e.abT=.5; disrupt(e,"slow",1.6,.7,8); } }
+      if(EB.boss&&perksOn()){ e.bsT=(e.bsT===undefined?5:e.bsT)-dt; if(e.bsT<=0){ e.bsT=e.elite?5:7; disrupt(e,"stun",3,2,e.elite?3:2); } }
+      if(EB.summonBoss){ e.sbT=(e.sbT===undefined?4:e.sbT)-dt; if(e.sbT<=0&&(e.sbN||0)<10){ e.sbT=6; e.sbN=(e.sbN||0)+1; const bt=pick(BOSSES); spawn({type:bt,scale:e.scale*.3,wave:e.wave},Math.max(.01,e.d-.6)); addFx({x:e.x,y:e.y,r:1.3,t:0,life:.6,c:"190,120,255"}); toast("☠️ Der Lichkönig beschwört: "+ET[bt].name+"!"); } }
+    }
     if(EB.blink&&!e.fly&&S.time>=e.stunUntil){ e.blinkT=(e.blinkT===undefined?3:e.blinkT)-dt; if(e.blinkT<=0){ e.blinkT=4; addFx({x:e.x,y:e.y,r:.5,t:0,life:.35,c:"150,80,255"}); e.d=Math.min(totalLen-.5,e.d+1.5); } }
     if(EB.summon && S.time>=e.stunUntil){ e.sumT-=dt; if(e.sumT<=0){ e.sumT=3; for(let i=0;i<2;i++) spawn({type:"skel",scale:e.scale,wave:e.wave},Math.max(.01,e.d-.2-i*.3)); addFx({x:e.x,y:e.y,r:.8,t:0,life:.4,c:"160,255,160"}); } }
     if(e.fly){ e.prog+=e.speed*f*dt/flyLen; } else { e.d+=e.speed*f*dt; e.prog=e.d/totalLen; }
@@ -1270,9 +1308,10 @@ function update(dt){
   const crit=t=>(M.crit&&Math.random()<M.crit)||!!(t&&t.st&&t.st.critS&&Math.random()<t.st.critS);
   for(const t of S.towers){
     if(t.kick>0) t.kick=Math.max(0,t.kick-dt*5);
-    if(t.type==="mine"||t.type==="shrine") continue;
+    if(t.type==="mine"||t.type==="shrine"||t.type==="bell") continue;
+    if(S.time<(t.stunUntil||0)) continue;
     DETECT=t.lvl>=4;
-    t.cd-=dt*(M.overdrive&&S.running&&S.time-(S.waveT0||0)<6?Math.max(1,Math.min(3,(t.st.rate||1)/RATE_MIN)):1); if(t.cd>0) continue;
+    t.cd-=dt*(S.time<(t.slowUntil||0)?1-t.slowAmt:1)*(M.overdrive&&S.running&&S.time-(S.waveT0||0)<6?Math.max(1,Math.min(3,(t.st.rate||1)/RATE_MIN)):1); if(t.cd>0) continue;
     const air=TT[t.type].air||(t.type==="cannon"&&M.cannonAir)||!!(t.st&&t.st.airS);
     if(t.type==="sun"){
       let tg=t.beamTg; if(!tg||tg.dead||Math.hypot(tg.x-t.x,tg.y-t.y)>t.st.range){ tg=bestTarget(t.x,t.y,t.st.range,1,t.mode); if(tg!==t.beamTg){ t.beamTg=tg; t.ramp=0; } }
@@ -1506,11 +1545,12 @@ function refresh(){
     const t=S.sel, b=TT[t.type], st=t.st;
     h='<b>'+b.icon+" "+tName(t.type,t.tier)+'</b><span class="mut">'+TIERN[t.tier-1]+' · Stufe '+t.lvl+'/'+MAXLVL+' · ';
     if(t.type==="mine") h+='bringt '+st.income+' 🪙 pro Welle';
+    else if(t.type==="bell") h+='schützt Türme im Umkreis ('+st.range.toFixed(1)+' Felder) vor Betäubung, Frost und Verlangsamung';
     else if(t.type==="shrine") h+='stärkt Türme im Umkreis: +'+Math.round(st.aura*100)+' % Schaden, +'+Math.round(st.aura*50)+' % Tempo';
     else h+='Schaden '+fmtN(st.dmg)+(t.type==="sun"?'/Tick (steigt bis ×6)':'')+(t.type==="poison"?' Gift/s':'')+' · ⚡ '+sps(st.rate)+(t.type==="sun"?' Ticks/s':' Schuss/s')+(S.mods.double&&t.type!=="lightning"&&t.type!=="electro"?' (je 2 Ziele)':'')+(st.push?' · Rückstoß '+st.push.toFixed(1):'')+' · Reichweite '+st.range.toFixed(1)+(st.slow?' · Bremsen '+Math.round(st.slow*100)+' %':'')+(st.chain?' · '+st.chain+' Sprünge':'')+(st.multi?' · '+st.multi+' Ziele':'')+' · '+t.kills+' Kills';
     h+='</span><span class="spacer"></span>';
     if(st.shrineBuff) h=h.replace('</span><span class="spacer">',' · ⛪ +'+Math.round(st.shrineBuff*100)+' %</span><span class="spacer">');
-    if(t.type!=="mine"&&t.type!=="shrine") h+='<button id="mode" title="Wen soll der Turm angreifen? (Z)">🎯 '+MODES.find(m=>m[0]===t.mode)[1]+'</button>';
+    if(t.type!=="mine"&&t.type!=="shrine"&&t.type!=="bell") h+='<button id="mode" title="Wen soll der Turm angreifen? (Z)">🎯 '+MODES.find(m=>m[0]===t.mode)[1]+'</button>';
     const cs=chosenSpecs(t); if(cs.length) h+='<span class="mut">'+cs.map(sp=>sp.i+' '+sp.n).join(' · ')+'</span>';
     const nx=specAt(t.lvl+1);
     if(nx&&nx[2][t.type]&&t.lvl<MAXLVL) h+='<span class="mut" style="width:100%">'+(nx[0]===10?'🔥 Ultimative ':'✨ ')+'Spezialisierung auf Stufe '+nx[0]+' – wähle: '+nx[2][t.type].map(sp=>sp.i+' <b style="font-size:13px">'+sp.n+'</b>: '+sp.d).join(' · ')+'</span>'+nx[2][t.type].map((sp,i)=>'<button class="primary" data-spec="'+i+'">'+sp.i+' '+sp.n+' ('+upCost(t)+' 🪙)</button>').join("");
@@ -1569,7 +1609,7 @@ window.addEventListener("keydown",ev=>{
   else if(k==="q") useSpell("meteor"); else if(k==="w") useSpell("ice"); else if(k==="e") useAbility();
   else if(ev.key==="Escape"){ S.build=null; S.sel=null; S.casting=null; S.moveHero=false; refresh(); }
   else if(k==="p") togglePause(); else if(k==="t") $("speed").click(); else if(k==="a") $("auto").click(); else if(k==="m") $("mute").click();
-  else if(k==="u"&&S.sel&&S.sel.type) upgrade(S.sel); else if(k==="z"&&S.sel&&S.sel.type&&S.sel.type!=="mine"&&S.sel.type!=="shrine") cycleMode(S.sel);
+  else if(k==="u"&&S.sel&&S.sel.type) upgrade(S.sel); else if(k==="z"&&S.sel&&S.sel.type&&S.sel.type!=="mine"&&S.sel.type!=="shrine"&&S.sel.type!=="bell") cycleMode(S.sel);
 });
 window.addEventListener("resize",resize);
 document.addEventListener("visibilitychange",()=>{ if(document.hidden && !SET.bg && S && !S.over && !S.paused) togglePause(); bgLast=performance.now(); });
@@ -1733,6 +1773,7 @@ function showHelp(back){
     '<li><b>Fusion:</b> 2× gleiche Karte = nächste Stufe (Bronze → Silber → Gold → Episch).</li>'+
     '<li><b>Im Spiel:</b> Turm unten wählen, auf freie Wiese tippen. Turm antippen = verbessern, verkaufen, Ziel ändern. Hindernisse (Bäume, Felsen) kannst du für Gold entfernen.</li>'+
     '<li><b>Held:</b> kämpft mit, steigt auf, hat eine Spezialfähigkeit. Antippen → versetzen.</li>'+
+    '<li><b>Gefährliche Gegner:</b> Im Unendlich-Modus sind die Gegner von Anfang an 50 % stärker. 🧊 Eishexen frieren Türme ein, 🐌 Schlammschnecken verlangsamen sie, ⚡ Donnerorks und Bosse betäuben sie. Die 🔔 Glocke schützt alle Türme in ihrem Umkreis davor. Bei Welle 100 kommt der ☠️ Lichkönig, der vergangene Bosse beschwört.</li>'+
     '<li><b>♾️ Unendliche Kraft:</b> Ab Welle 20 werden im Unendlich-Modus auch deine Türme mit jeder Welle stärker (+8 % Schaden pro Welle, wächst immer weiter) – so kannst du wirklich endlos spielen.</li>'+
     '<li><b>Neue Monster:</b> Im Unendlich-Modus kommen immer neue Gegner dazu: Geist (W22), Panzerkäfer (W26), Schamane (W32), Riesenschleim (W38), Schattenläufer (W44, unsichtbar – nur Türme ab Stufe 4 sehen ihn), Feuervogel (W52), Kristallkoloss (W60) und Leerenwandler (W70).</li>'+
     '<li><b>Unendlich-Spezial:</b> Alle 25 Wellen kommt ein 👑 Weltboss und ein neues Zeitalter beginnt (Abend, Nacht, Blutmond, Leere). Danach gibt es eine Meilenstein-Wahl nur aus legendären und mythischen Effekten. Ab Welle 20 bekommen die Gegner alle 10 Wellen eine 🧬 Mutation – dafür gibt es mehr Kristalle.</li>'+
