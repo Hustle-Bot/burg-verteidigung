@@ -15,3 +15,9 @@ Ein Tower-Defense-Browserspiel – läuft direkt im Browser auf PC, Handy und iP
 - 3 Karten, 3 Schwierigkeitsstufen, Erfolge
 
 Der Spielstand wird lokal im Browser gespeichert.
+
+## Neu in v7
+- Komplett neues Cartoon-Design: kräftige Farben, dicke Umrisse, neue Knöpfe und Menüs
+- Alle Gegner und Bosse als gezeichnete Cartoon-Figuren
+- Türme bis Stufe 6 aufwertbar (Spezialisierung auf Stufe 4)
+- Spiel läuft im Hintergrund weiter, wenn der Tab gewechselt wird (abschaltbar in den Einstellungen)
