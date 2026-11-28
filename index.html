@@ -137,6 +137,40 @@ canvas{display:block;margin:0 auto;border-radius:12px;touch-action:none}
 @media (max-width:760px){.perks{grid-template-columns:1fr}.perk{min-height:0;flex-direction:row;text-align:left;flex-wrap:wrap;padding:0 12px 12px}.perk .pi{font-size:34px}.perk .rar{width:calc(100% + 24px);margin:0 -12px 6px}}
 @media (max-width:600px){#wrap{padding:6px 5px 12px}#top{gap:4px}.pill{padding:2px 8px 2px 3px;font-size:14px}.pill .ic{width:22px;height:22px;font-size:12px}#top button.icon{padding:4px 6px;min-width:32px;font-size:13px}#mute{display:none}#preview{font-size:12.5px}#dock{flex-direction:column;gap:6px}.slot{width:66px}.slot .orb{width:42px;height:42px;font-size:21px}#info{font-size:13px}.tiers{grid-template-columns:repeat(2,1fr)}#overlay .box{padding:14px 12px}#overlay h1{font-size:26px}}
 
+/* ===== Dunkelblau-Theme (Cartoon-Umrisse bleiben) ===== */
+:root{--ink:#070b24;--txt:#eef2ff;--muted:#a9b6e6}
+html,body{color:var(--txt)}
+body{background:radial-gradient(900px 500px at 50% -10%,rgba(70,110,255,.35),transparent 60%),linear-gradient(180deg,#141d4a 0%,#0d1435 55%,#080c24 100%) fixed}
+.panel,#stage,.card,.stat,.perk,.chip,.lc,#toast{background:linear-gradient(180deg,#24326e,#1a2557);color:var(--txt)}
+.pill{background:linear-gradient(180deg,#24326e,#1a2557);color:#fff}
+#overlay{background:rgba(3,6,20,.72)}
+#overlay .box{background:linear-gradient(180deg,#22306a,#151e4a);color:var(--txt)}
+#overlay textarea{background:#0f1638;color:#eef2ff}
+.slot{background:linear-gradient(180deg,#2c3c80,#1c285c);color:#fff}
+.slot .nm{color:#fff}
+.slot.sel{background:linear-gradient(180deg,#fff3b8,#ffd23f);color:var(--ink)}
+.slot.sel .nm{color:var(--ink)}
+button.ghost,.seg button{background:linear-gradient(180deg,#3a4d96,#25346f);color:#fff;text-shadow:0 2px 0 var(--ink)}
+.seg button small,.seg button span{color:#c9d4ff}
+.seg button.sel,.tabs button.sel{background:linear-gradient(180deg,#ffe46b,#ffb300);color:var(--ink);text-shadow:none}
+.seg button.sel small,.seg button.sel span{color:#6a4a00}
+.card.lock{background:repeating-linear-gradient(135deg,#1c2654 0 10px,#172049 10px 20px)}
+.tier{background:#1d2860;border-color:#3a4a8a;color:#eef2ff}
+.tier.own{background:#24326e}
+.tier.deck{background:#4a3f12}
+.stat{color:var(--muted)} .stat b{color:#fff}
+.chip{color:#fff}
+.lc{color:#fff}
+#toast{color:#fff}
+#toast.ach{background:#ffd23f;color:var(--ink)}
+#info,#info b{color:#fff}
+.mut{color:var(--muted)!important}
+h2,h3{color:#fff}
+p{color:#d6defc}
+.goldtxt{text-shadow:0 3px 0 #000,2px 0 0 #000,-2px 0 0 #000,0 -2px 0 #000,2px 2px 0 #000,-2px 2px 0 #000,2px -2px 0 #000,-2px -2px 0 #000}
+#preview b,#overlay h2,.card .t,.droptab td,.droptab td:last-child,.perk b,.perk .pd,.stat b{color:#fff}
+.perk .pd{color:#d6defc}
+#preview{color:#d6defc}
 </style>
 </head>
 <body>
