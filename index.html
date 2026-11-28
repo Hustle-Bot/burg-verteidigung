@@ -206,6 +206,11 @@ body.sideopen #side{display:flex}
 .upr .ut small{font-family:system-ui;font-size:11px;font-weight:700;color:#c9d4ff}
 .upr .uc{font-size:13px;background:#ffd23f;color:var(--ink);border:2px solid var(--ink);border-radius:10px;padding:1px 7px;white-space:nowrap}
 .upr{gap:6px;padding:6px 7px}.upr .ui{font-size:20px;width:26px}.upr .ut{min-width:0}.upr .ut b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.upr .ut small{white-space:nowrap}.upr .uc{font-size:12px;padding:1px 6px}
+
+@media (min-width:1100px){#side{top:10px;bottom:10px;transform:none;max-height:none;width:250px} body{padding-right:272px}}
+.upsec{font-family:"Lilita One",system-ui;font-size:14px;color:#c9d4ff;margin:4px 2px -2px;letter-spacing:.04em}
+#side{gap:6px}
+.upr{padding:5px 7px}
 </style>
 </head>
 <body>
@@ -649,11 +654,11 @@ function baseStats(t){
     rate:(b.rate||1)*Math.pow(.87,l)*Math.pow(.93,lB)*Math.pow(.94,tier-1)*(1-.015*ws)/M.rateMul/(1+sh*.5)/(1+.08*upL("rate")),
     aura:b.aura?b.aura+.05*l+.04*lB+.05*(tier-1)+M.auraAdd:0, shrineBuff:sh,
     push:b.push?(b.push+.2*l+.2*(tier-1))*M.pushMul:0,
-    splash:b.splash?b.splash+.1*l+.12*(tier-1):0,
-    slow:b.slow?Math.min(.8,b.slow+.07*l+.05*(tier-1)+M.slowAdd):0, slowT:b.slowT||0,
-    chain:b.chain?b.chain+l+(tier-1)+M.extraTargets+(M.double?1:0):0,
+    splash:b.splash?(b.splash+.1*l+.12*(tier-1))*(1+.08*upL("splash")):0,
+    slow:b.slow?Math.min(.85,b.slow+.07*l+.05*(tier-1)+M.slowAdd+.03*upL("frost")):0, slowT:b.slowT||0,
+    chain:b.chain?b.chain+l+(tier-1)+M.extraTargets+(M.double?1:0)+upL("chain"):0,
     multi:b.multi?b.multi+(tier-1)+M.extraTargets+(M.double?1:0):0,
-    income:b.income?Math.round(b.income[l]*(1+.4*lB)*(1+.35*(tier-1))*wsMul*M.mineMul):0 };
+    income:b.income?Math.round(b.income[l]*(1+.4*lB)*(1+.35*(tier-1))*wsMul*M.mineMul*(1+.1*upL("mine"))):0 };
 }
 function recalcAll(){ for(const t of S.towers) for(const [lv,k,tab] of SPEC_LV) if(t.lvl>=lv&&t[k]==null&&tab[t.type]) t[k]=0; for(const t of S.towers) if(t.type==="shrine") t.st=stats(t); for(const t of S.towers) if(t.type!=="shrine") t.st=stats(t); for(const t of S.towers) if(t.st&&t.st.rate&&t.st.rate<RATE_MIN){ if(t.st.dmg) t.st.dmg*=RATE_MIN/t.st.rate; t.st.rate=RATE_MIN; } if(S.hero) S.hero.st=heroStats(); }
 const costOf=k=>Math.round(TT[k].cost*S.mods.costMul);
@@ -662,7 +667,7 @@ const sellVal=t=>Math.floor(t.spent*(S.running?.7:.8));
 const purseVal=()=>60+S.wave*6;
 const chopCost=()=>20+S.chopped*10;
 
-function heroStats(){ const H=HEROES[S.heroId], h=S.hero, m=(1+.18*(h.lvl-1))*S.mods.heroMul*Math.pow(1.12,Math.max(0,S.wave-1)*.5);
+function heroStats(){ const H=HEROES[S.heroId], h=S.hero, m=(1+.18*(h.lvl-1))*S.mods.heroMul*(1+.12*upL("hero"))*Math.pow(1.12,Math.max(0,S.wave-1)*.5);
   return {dmg:H.dmg*m, range:H.range+.05*(h.lvl-1), rate:H.rate*Math.pow(.96,h.lvl-1), splash:H.splash||0}; }
 function placeHeroAuto(){
   if(!HEROES[S.heroId]||!PROF.heroes[S.heroId]) S.heroId="roland";
@@ -672,20 +677,39 @@ function placeHeroAuto(){
 }
 const sps=r=>{ const v=1/Math.max(.001,r||1); return v>=10?Math.round(v)+'':v.toFixed(1).replace('.',','); };
 const fmtN=n=>n>=1e9?(n/1e9).toFixed(1).replace('.',',')+' Mrd':n>=1e6?(n/1e6).toFixed(1).replace('.',',')+' Mio':n>=1e4?Math.round(n/1e3)+'k':Math.round(n)+'';
-const UPG=[["dmg","⚔️","Schaden","+10 % Schaden für alle Türme",150,0],["rate","⚡","Angriffstempo","+8 % Angriffstempo",150,0],["range","🔭","Reichweite","+5 % Reichweite",120,0],
-  ["eslow","🐢","Bremsfeld","Alle Gegner 3 % langsamer (max. 45 %)",180,15],["crit","🎯","Krit-Chance","+3 % Chance auf kritische Treffer",150,25],["critd","💥","Krit-Schaden","Kritische Treffer +25 % stärker (Start ×2)",160,0]];
+const UPG=[
+  ["#","⚔️ Angriff"],
+  ["dmg","⚔️","Schaden","+10 % Schaden für alle Türme",150,0,l=>"+"+l*10+" %"],
+  ["rate","⚡","Angriffstempo","+8 % Angriffstempo",150,0,l=>"+"+l*8+" %"],
+  ["range","🔭","Reichweite","+5 % Reichweite",120,0,l=>"+"+l*5+" %"],
+  ["crit","🎯","Krit-Chance","+3 % Chance auf kritische Treffer (max. 75 %)",150,25,l=>Math.round(Math.min(.75,S.mods.crit+.03*l)*100)+" %"],
+  ["critd","💥","Krit-Schaden","Kritische Treffer +25 % stärker (Start ×2)",160,0,l=>"×"+(2+.25*l).toFixed(2).replace(".",",")],
+  ["armor","🪓","Rüstungsbruch","Gegner-Rüstung −10 % pro Stufe",170,10,l=>"−"+l*10+" %"],
+  ["boss","👑","Bossjäger","+10 % Schaden gegen Bosse",160,0,l=>"+"+l*10+" %"],
+  ["splash","💣","Explosionen","+8 % Explosions- und Giftradius",140,10,l=>"+"+l*8+" %"],
+  ["chain","⛓️","Kettenblitz","+1 Sprung für Blitztürme",220,5,l=>"+"+l],
+  ["#","🧊 Kontrolle"],
+  ["eslow","🐢","Bremsfeld","Alle Gegner 3 % langsamer (max. 45 %)",180,15,l=>"−"+Math.min(45,l*3)+" %"],
+  ["frost","❄️","Frostkraft","Eis-Effekte bremsen 3 % stärker",140,8,l=>"+"+l*3+" %"],
+  ["spell","⏳","Zauber-Tempo","Zauber & Heldenfähigkeit laden 5 % schneller",150,10,l=>"−"+l*5+" %"],
+  ["hero","🤴","Heldenkraft","+12 % Schaden für deinen Helden",130,0,l=>"+"+l*12+" %"],
+  ["#","💰 Burg & Wirtschaft"],
+  ["gold","💰","Goldregen","+8 % Gold von Gegnern",200,0,l=>"+"+l*8+" %"],
+  ["mine","⛏️","Minenarbeiter","+10 % Ertrag der Goldminen",160,0,l=>"+"+l*10+" %"],
+  ["luck","🍀","Effekt-Glück","Seltene Effekt-Karten kommen öfter",250,10,l=>"+"+l*20+" %"],
+  ["wall","🧱","Burgmauer","+3 Leben sofort (jedes Mal)",120,0,l=>l+"× gekauft"]
+];
 const upL=k=>(S&&S.up&&S.up[k])||0;
 const critMul=()=>2+.25*upL("critd");
 const upCostG=k=>{ const u=UPG.find(x=>x[0]===k); return Math.round(u[4]*Math.pow(1.32,upL(k))); };
-function buyUp(k){ const u=UPG.find(x=>x[0]===k); if(u[5]&&upL(k)>=u[5]) return; const c=upCostG(k); if(S.gold<c){ toast("Nicht genug Gold"); SND.play("err"); return; } S.gold-=c; S.up[k]=upL(k)+1; recalcAll(); SND.play("up"); lastSide=""; refresh(); sideRefresh(); }
+function buyUp(k){ const u=UPG.find(x=>x[0]===k); if(u[5]&&upL(k)>=u[5]) return; const c=upCostG(k); if(S.gold<c){ toast("Nicht genug Gold"); SND.play("err"); return; } S.gold-=c; S.up[k]=upL(k)+1; if(k==="wall"){ S.lives+=3; addText(F1.x,F1.y-.5,"+3 ❤️","#9fe3ff"); } if(S.hero) S.hero.st=heroStats(); recalcAll(); SND.play("up"); lastSide=""; refresh(); sideRefresh(); }
 let lastSide="";
 let lastSideGold=-1;
 function sideRefresh(force){ const el=$("side"); if(!el) return; const key=JSON.stringify(S.up||{})+"|"+S.over+"|"+S.mods.crit; 
-  if(!force&&key===lastSide){ if(S.gold!==lastSideGold){ lastSideGold=S.gold; el.querySelectorAll("[data-up]").forEach(b=>{ const k=b.dataset.up, u=UPG.find(x=>x[0]===k); b.disabled=(u[5]&&upL(k)>=u[5])||S.gold<upCostG(k); }); } return; }
+  if(!force&&key===lastSide){ if(S.gold!==lastSideGold){ lastSideGold=S.gold; el.querySelectorAll("[data-up]").forEach(b=>{ const k=b.dataset.up, u=UPG.find(x=>x[0]===k); if(!u) return; b.disabled=(u[5]&&upL(k)>=u[5])||S.gold<upCostG(k); }); } return; }
   lastSide=key; lastSideGold=S.gold;
-  const val=k=>k==="dmg"?"+"+upL(k)*10+" %":k==="rate"?"+"+upL(k)*8+" %":k==="range"?"+"+upL(k)*5+" %":k==="eslow"?"−"+Math.min(45,upL(k)*3)+" %":k==="crit"?Math.round(Math.min(.75,S.mods.crit+.03*upL(k))*100)+" %":"×"+critMul().toFixed(2).replace(".",",");
-  el.innerHTML='<div class="sidehead">⚒️ Arsenal<button id="sideX" class="icon ghost">✕</button><small>Gold → Werte für alle Türme</small></div>'+UPG.map(([k,i,n,d,b,mx])=>{ const lv=upL(k), max=mx&&lv>=mx, c=upCostG(k);
-    return '<button class="upr" data-up="'+k+'" '+(max||S.gold<c?'disabled':'')+' title="'+d+'"><span class="ui">'+i+'</span><span class="ut"><b>'+n+'</b><small>Stufe '+lv+(mx?'/'+mx:'')+' · '+val(k)+'</small></span><span class="uc">'+(max?'MAX':c+' 🪙')+'</span></button>'; }).join("");
+  el.innerHTML='<div class="sidehead">⚒️ Arsenal<button id="sideX" class="icon ghost">✕</button><small>Gold → Werte für alle Türme</small></div>'+UPG.map(([k,i,n,d,b,mx,vf])=>{ if(k==="#") return '<div class="upsec">'+i+'</div>'; const lv=upL(k), max=mx&&lv>=mx, c=upCostG(k);
+    return '<button class="upr" data-up="'+k+'" '+(max||S.gold<c?'disabled':'')+' title="'+d+'"><span class="ui">'+i+'</span><span class="ut"><b>'+n+'</b><small>'+(k==="wall"?'':'Stufe '+lv+(mx?'/'+mx:'')+' · ')+vf(lv)+'</small></span><span class="uc">'+(max?'MAX':fmtN(c)+' 🪙')+'</span></button>'; }).join("");
   el.querySelectorAll("[data-up]").forEach(b=>b.onclick=()=>buyUp(b.dataset.up)); const x=$("sideX"); if(x) x.onclick=()=>document.body.classList.remove("sideopen"); }
 const HERO_MAX=30, HERO_XPMAX=10;
 const heroCost=()=>Math.round(70*S.hero.lvl*(1+S.hero.lvl*.12));
@@ -1095,7 +1119,8 @@ function damage(e,d,src,opts){
   if(M.permafrost&&S.time<e.slowUntil) d*=1.5;
   if(M.giant&&!opts.quiet&&!opts.chain) d+=e.max*(ET[e.type].boss?.005:.02);
   const pierce=opts.pierce||M.pierce||(src&&((M.arrowPierce&&src.type==="arrow")||src.type==="ballista"||(src.st&&src.st.pierceS)));
-  const eff=pierce?d:Math.max(d*.25,d-e.armor);
+  if(ET[e.type].boss) d*=1+.1*upL("boss");
+  const eff=pierce?d:Math.max(d*.25,d-e.armor*(1-Math.min(1,.1*upL("armor"))));
   const done=Math.min(eff,e.hp); e.hp-=eff; if(!opts.quiet) e.hitT=.12;
   if(src) src.dmg=(src.dmg||0)+done;
   if(M.execute && !ET[e.type].boss && e.hp>0 && e.hp<e.max*M.execute) e.hp=0;
@@ -1103,7 +1128,7 @@ function damage(e,d,src,opts){
   if(e.hp<=0){
     e.dead=true; S.stats.kills++; if(src) src.kills=(src.kills||0)+1; track("kills"); addXp(ET[e.type].boss?50:1);
     const hm=S.heroId==="ignis"&&S.hero?1.15:1;
-    addGold(Math.max(1,Math.round(e.gold*DIFF[S.diff].goldMul*M.goldMul*hm)),e.x,e.y-.2);
+    addGold(Math.max(1,Math.round(e.gold*DIFF[S.diff].goldMul*M.goldMul*hm*(1+.08*upL("gold")))),e.x,e.y-.2);
     addFx({x:e.x,y:e.y,r:e.r+.15,t:0,life:.3,c:"255,255,255"});
     for(let i=0;i<5;i++) addPart({x:e.x,y:e.y,vx:(Math.random()-.5)*3,vy:-Math.random()*3-1,t:0,life:.6,c:i%2?"#f2c14e":"#fff3c4"});
     SND.play("die"); heroXp(src===S.hero?2:1);
@@ -1192,7 +1217,7 @@ function leak(e){
   const lb=$("livesBox"); lb.classList.remove("hit"); void lb.offsetWidth; lb.classList.add("hit");
 }
 function meteorDmg(){ return Math.round(120*waveScale(Math.max(1,S.wave))*(S.wave>12?1.25:1)*S.mods.meteorMul); }
-function spellCd(k){ return SPELLS[k].cd*S.mods.spellCd*(S.heroId==="merlin"&&S.hero?.75:1); }
+function spellCd(k){ return SPELLS[k].cd*S.mods.spellCd*(1-.05*upL("spell"))*(S.heroId==="merlin"&&S.hero?.75:1); }
 function castSpell(k,x,y){
   if(S.cd[k]>0||S.over) return;
   if(k==="meteor"){ S.meteors.push({x,y,t:0,delay:.7,r:1.4,dmg:meteorDmg()}); S.cd.meteor=spellCd("meteor"); track("spells"); }
@@ -1206,7 +1231,7 @@ function useAbility(){
   else if(S.heroId==="lyra"){ const L=findTargets(h.x,h.y,h.st.range+.4,1,"first",40); for(const e of L){ for(let i=0;i<3;i++) S.shots.push({type:"arrow",src:h,x:h.x+(Math.random()-.5)*.6,y:h.y-.3,tg:e,tx:e.x,ty:e.y,sp:9+Math.random()*3,dmg:h.st.dmg*1.6,ang:0}); } }
   else if(S.heroId==="merlin"){ for(const e of S.enemies) e.stunUntil=S.time+3; S.iceFlash=.6; addFx({x:h.x,y:h.y,r:8,t:0,life:.7,c:"180,160,255"}); }
   else if(S.heroId==="ignis"){ for(const e of S.enemies) burn(e,e.max*.06+h.st.dmg,h); addFx({x:h.x,y:h.y,r:8,t:0,life:.7,c:"255,120,40"}); }
-  track("spells"); S.cd.hero=H.ab.cd*S.mods.heroCdMul; SND.play("ability"); refresh();
+  track("spells"); S.cd.hero=H.ab.cd*S.mods.heroCdMul*(1-.05*upL("spell")); SND.play("ability"); refresh();
 }
 function waveCleared(){
   S.running=false; if(S.mods.growth) recalcAll(); let total=0;
@@ -1239,7 +1264,7 @@ function waveCleared(){
 }
 
 /* ===== Effekt-Karten ===== */
-function rarWeights(){ const k=Math.floor(S.wave/10); return {common:Math.max(25,62-3*k),rare:24,epic:9+1.2*k,legendary:3+.8*k,mythic:.6+.1*k}; }
+function rarWeights(){ const k=Math.floor(S.wave/10), g=upL("luck"); return {common:Math.max(25,62-3*k),rare:24,epic:(9+1.2*k)*(1+.1*g),legendary:(3+.8*k)*(1+.2*g),mythic:(.6+.1*k)*(1+.2*g)}; }
 function rollBig(n){ const pool=PERKS.filter(p=>(p.r==="legendary"||p.r==="mythic")&&!(p.unique&&S.perks.includes(p.id))), out=[]; let tries=0;
   while(out.length<n&&tries<200){ tries++; const r=Math.random()<.25?"mythic":"legendary"; const c=pool.filter(p=>p.r===r&&!out.includes(p)); if(c.length) out.push(pick(c)); } return out; }
 function rollPerks(n){
