@@ -21,3 +21,10 @@ Der Spielstand wird lokal im Browser gespeichert.
 - Alle Gegner und Bosse als gezeichnete Cartoon-Figuren
 - Türme bis Stufe 6 aufwertbar (Spezialisierung auf Stufe 4)
 - Spiel läuft im Hintergrund weiter, wenn der Tab gewechselt wird (abschaltbar in den Einstellungen)
+
+## Neu in v8 (Unendlich-Update)
+- Türme bis Stufe 10 mit Spezialisierungen auf Stufe 4, 7 und 10
+- 8 neue Monster im Unendlich-Modus (Geist, Panzerkäfer, Schamane, Riesenschleim, Schattenläufer, Feuervogel, Kristallkoloss, Leerenwandler)
+- Weltboss, Zeitalter und Meilenstein-Wahl alle 25 Wellen, Mutationen ab Welle 20
+- Unendliche Kraft: Türme wachsen mit jeder Welle mit
+- Rekordliste der besten Unendlich-Läufe, dunkelblaues Design
