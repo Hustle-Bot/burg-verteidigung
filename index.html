@@ -70,6 +70,9 @@ canvas{display:block;margin:0 auto;border-radius:11px;touch-action:none}
 #overlay h2{margin:.2em 0 .4em;font-size:21px;font-family:Georgia,serif;color:var(--gold)}
 #overlay h3{margin:14px 0 7px;font-size:12.5px;color:#d8c58f;font-weight:800;text-transform:uppercase;letter-spacing:.1em}
 #overlay p{color:var(--muted);line-height:1.45;margin:.45em 0}
+#overlay textarea{width:100%;min-height:90px;background:rgba(0,0,0,.35);color:var(--txt);border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:8px;font-size:12px;font-family:ui-monospace,monospace}
+.lvlbar{height:10px;background:rgba(0,0,0,.4);border-radius:6px;overflow:hidden;margin-top:6px}.lvlbar div{height:100%;background:linear-gradient(90deg,#ffd36a,#e39a22)}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08);text-align:left}
 #overlay ul{text-align:left;color:var(--muted);line-height:1.55;padding-left:20px;margin:.6em 0 1em}
 .btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
 .seg{display:grid;gap:7px}
@@ -208,6 +211,7 @@ const SND=(()=>{
 const MAPS={
   wiese:{name:"Grüne Wiese",icon:"🌿",note:"Gut zum Start",wp:[[-1,1],[2,1],[2,7],[6,7],[6,3],[10,3],[10,8],[13,8],[13,4],[15,4]],grass:["#5f9a3a","#58923a"],path:["#7a5a34","#b99366"],stone:"#a98a62"},
   wueste:{name:"Wüste",icon:"🏜️",note:"Am kniffligsten",wp:[[-1,8],[3,8],[3,2],[7,2],[7,6],[11,6],[11,1],[14,1],[14,5],[15,5]],grass:["#e2bd78","#dbb46e"],path:["#8a6440","#b08657"],stone:"#c9a477"},
+  vulkan:{name:"Vulkan",icon:"🌋",note:"Ab Spielerlevel 5",req:5,wp:[[-1,2],[3,2],[3,8],[7,8],[7,1],[11,1],[11,6],[14,6],[14,2],[15,2]],grass:["#4b3b36","#443530"],path:["#231916","#5e4234"],stone:"#6e5444"},
   schnee:{name:"Schneeland",icon:"❄️",note:"Viele gute Bauplätze",wp:[[-1,5],[4,5],[4,2],[8,2],[8,7],[12,7],[12,3],[15,3]],grass:["#eaf1f7","#e1e9f1"],path:["#5d6a78","#8d9bab"],stone:"#a8b6c4"}
 };
 const DIFF={
@@ -337,7 +341,23 @@ const CHESTS={
     tiers:[[2,.85],[4,.15]],guarantee:3,newTower:.6,hero:.5}
 };
 const MODES=[["first","Erster"],["last","Letzter"],["strong","Stärkster"],["close","Nächster"]];
-const OBST={wiese:[["🌳","Baum"],["🪨","Felsen"],["🌲","Tanne"]],wueste:[["🌵","Kaktus"],["🪨","Felsen"],["🦴","Knochen"]],schnee:[["🌲","Tanne"],["🪨","Felsen"],["⛄","Schneemann"]]};
+const OBST={wiese:[["🌳","Baum"],["🪨","Felsen"],["🌲","Tanne"]],wueste:[["🌵","Kaktus"],["🪨","Felsen"],["🦴","Knochen"]],schnee:[["🌲","Tanne"],["🪨","Felsen"],["⛄","Schneemann"]],vulkan:[["🪨","Felsen"],["🔥","Feuer"],["💀","Schädel"]]};
+const ENEMY_DESC={goblin:"Standard-Gegner",wolf:"Sehr schnell, wenig Leben",bat:"Fliegt direkt zur Burg – Kanonen & Wind treffen nicht",orc:"Viel Leben, langsam",knight:"Rüstung: kleine Treffer machen kaum Schaden",vamp:"Heilt Gegner in der Nähe",treasure:"Bringt eine Silbertruhe, wenn du ihn erwischst",snake:"Entsteht, wenn die Hydra stirbt",skel:"Wird vom Nekromanten gerufen"};
+const SPECS={
+  arrow:[{n:"Scharfschützen",i:"🎯",d:"+60 % Schaden, +25 % Reichweite",m:{dmg:1.6,range:1.25}},{n:"Pfeilhagel",i:"🏹",d:"+90 % Angriffstempo",m:{rate:1.9}}],
+  cannon:[{n:"Belagerung",i:"💥",d:"+80 % Schaden, größere Explosion",m:{dmg:1.8,splashMul:1.35}},{n:"Brandbomben",i:"🔥",d:"+50 % Tempo, setzt Gegner in Brand",m:{rate:1.5,burn:1}}],
+  frost:[{n:"Permafrost",i:"🧊",d:"Bremst 15 % stärker und länger",m:{slow:.15,slowT:1.5}},{n:"Eissplitter",i:"❄️",d:"+250 % Schaden",m:{dmg:3.5}}],
+  electro:[{n:"Hochleistung",i:"⚡",d:"+2 Ziele gleichzeitig",m:{multi:2}},{n:"Überladung",i:"🔋",d:"+80 % Schaden",m:{dmg:1.8}}],
+  lightning:[{n:"Kettensturm",i:"🌩️",d:"+3 Sprünge",m:{chain:3}},{n:"Donnerschlag",i:"⚡",d:"+70 % Schaden, betäubt kurz",m:{dmg:1.7,stun:.4}}],
+  poison:[{n:"Seuche",i:"☣️",d:"Gift doppelt so stark",m:{dmg:2}},{n:"Säureregen",i:"🌧️",d:"Vergiftet alle Gegner im Umkreis",m:{splashAdd:.8}}],
+  wind:[{n:"Orkan",i:"🌪️",d:"Schiebt 60 % weiter",m:{push:1.6}},{n:"Wirbel",i:"💨",d:"+80 % Angriffstempo",m:{rate:1.8}}],
+  sun:[{n:"Sonnenkern",i:"☀️",d:"Lädt doppelt so schnell auf",m:{ramp:2}},{n:"Prisma",i:"🌈",d:"+40 % Reichweite, +30 % Schaden",m:{range:1.4,dmg:1.3}}],
+  ballista:[{n:"Titanbolzen",i:"🔩",d:"+100 % Schaden",m:{dmg:2}},{n:"Durchschlag",i:"🎯",d:"Bolzen trifft auch Gegner daneben",m:{splashAdd:.6}}],
+  shrine:[{n:"Kriegsschrein",i:"⚔️",d:"+15 % stärkere Aura",m:{aura:.15}},{n:"Weiter Segen",i:"🙏",d:"+60 % Aura-Reichweite",m:{range:1.6}}],
+  mine:[{n:"Goldrausch",i:"💰",d:"+60 % Ertrag",m:{income:1.6}},{n:"Zinsmine",i:"🏦",d:"+3 % Zinsen auf dein Gold pro Welle (max. 60)",m:{interest:1}}]
+};
+const CHALS=[["fast","⚡ Turbo","Alle Gegner 30 % schneller"],["rich","💰 Goldrausch","Doppeltes Gold, aber nur 10 Leben"],["armor","🛡️ Eiserne Horde","Alle Gegner haben Rüstung"],["swarm","🐜 Schwarm","Doppelt so viele Gegner mit halbem Leben"],["poor","🏷️ Teure Zeiten","Türme kosten 50 % mehr"],["glass","💎 Glaskanone","Türme +50 % Schaden, aber nur 5 Leben"]];
+const QUESTS=[["kills","Besiege {x} Gegner",[150,300,500]],["waves","Schaffe {x} Wellen",[8,15,25]],["bosses","Besiege {x} Boss(e)",[1,2,3]],["builds","Baue {x} Türme",[12,25,40]],["spells","Setze {x} Zauber oder Heldenfähigkeiten ein",[4,8,12]],["upgrades","Verbessere Türme {x}-mal",[15,30,50]],["gold","Verdiene {x} Gold",[1500,4000,8000]],["chests","Öffne {x} Truhen",[1,2,4]]];
 const ACH=[
   ["w1","🛡️","Erste Verteidigung","Überstehe Welle 1"],["dragon","🐲","Drachentöter","Besiege einen Drachen"],
   ["perfect","💎","Unberührt","Schaffe 10 Wellen ohne ein Leben zu verlieren"],["master","⭐","Meisterbaumeister","Bring einen Turm auf Stufe 4"],
@@ -365,6 +385,17 @@ function loadProfile(){
 }
 function saveProfile(){ LS.set("bv_prof",JSON.stringify(PROF)); }
 loadProfile();
+PROF.xp=PROF.xp||0; PROF.lvl=PROF.lvl||1; PROF.tot=Object.assign({kills:0,waves:0,games:0,bosses:0,chests:0,gold:0,builds:0,upgrades:0,spells:0},PROF.tot||{});
+let SET={texts:true,fx:true,shake:true}; try{ Object.assign(SET,JSON.parse(LS.get("bv_set","{}"))); }catch(e){}
+const todayStr=()=>new Date().toISOString().slice(0,10);
+const xpNeed=()=>100+PROF.lvl*60;
+function addXp(n){ PROF.xp+=n; while(PROF.xp>=xpNeed()){ PROF.xp-=xpNeed(); PROF.lvl++; const k=50+PROF.lvl*10; PROF.kris+=k; let msg="⭐ Spielerlevel "+PROF.lvl+"! +"+k+" 💎"; if(PROF.lvl%5===0){ PROF.chests.push({k:"gold"}); msg+=" + Goldtruhe"; } if(PROF.lvl===5) msg+=" · 🌋 Vulkan frei!"; toast(msg,"ach"); SND.play("ach"); } }
+function ensureQuests(){ const d=todayStr(); if(PROF.quests&&PROF.quests.day===d) return; const pool=QUESTS.slice().sort(()=>Math.random()-.5).slice(0,3); PROF.quests={day:d,bonus:false,list:pool.map((q,i)=>({id:q[0],x:q[2][i],prog:0,claimed:false,rew:[60,100,160][i]}))}; saveProfile(); }
+function questProg(stat,n){ if(!PROF.quests) return; for(const q of PROF.quests.list){ if(q.id===stat&&!q.claimed&&q.prog<q.x){ q.prog=Math.min(q.x,q.prog+n); if(q.prog>=q.x) toast("📋 Auftrag erfüllt – Belohnung im Burghof abholen!","ach"); } } }
+function track(stat,n){ n=n||1; if(PROF.tot[stat]!==undefined) PROF.tot[stat]+=n; questProg(stat,n); }
+ensureQuests();
+function dailyChal(){ const d=new Date(), r=rng(d.getFullYear()*400+(d.getMonth()+1)*32+d.getDate()); const maps=["wiese","wueste","schnee"]; r(); return {map:maps[Math.floor(r()*3)],chal:CHALS[Math.floor(r()*CHALS.length)]}; }
+function maxWaves(){ return S.mode==="daily"?15:S.mode==="bossrush"?10:MAXW; }
 const cnt=(k,t)=>PROF.cards[k+":"+t]||0;
 const ownedTiers=k=>[1,2,3,4].filter(t=>cnt(k,t)>0);
 const wsLvl=k=>PROF.ws[k]||0;
@@ -389,6 +420,9 @@ function rollChest(k){
 /* =================== Wellen =================== */
 const BOSSES=["golem","boss","hydra","necro","demon"];
 const bossIn=list=>list.find(t=>ET[t]&&ET[t].boss);
+function bossWave(n){ const g=[], add=(t,c)=>{ for(let i=0;i<c;i++) g.push(t); }; add("goblin",4+n*2); add("wolf",n); if(n>=3) add("orc",Math.floor(n/2)); if(n>=4) add("bat",n);
+  const r=rng(n*31+7); for(let i=g.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [g[i],g[j]]=[g[j],g[i]]; } g.push(BOSSES[(n-1)%BOSSES.length]); if(n>5) g.push(BOSSES[(n+1)%BOSSES.length]); return g; }
+function waveList(n){ let l=S&&S.mode==="bossrush"?bossWave(n):makeWave(n); if(S&&S.chal==="swarm") l=l.concat(l.filter(t=>!ET[t].boss)); return l; }
 function rng(seed){ return ()=>(seed=(seed*16807)%2147483647)/2147483647; }
 function makeWave(n){
   const g=[], add=(t,c)=>{ for(let i=0;i<c;i++) g.push(t); };
@@ -404,7 +438,7 @@ function makeWave(n){
   return g;
 }
 const waveScale=n=>n<=20?Math.pow(1.18,n-1):Math.pow(1.18,19)*Math.pow(1.1,n-20);
-function waveCounts(n){ const c={}; for(const t of makeWave(n)) c[t]=(c[t]||0)+1; return c; }
+function waveCounts(n){ const c={}; for(const t of waveList(n)) c[t]=(c[t]||0)+1; return c; }
 
 /* =================== Karte =================== */
 let MAP, MAPID, pathSet, P, segLen, totalLen, F0, F1, flyLen, T=0, DPR=1, bg=null;
@@ -435,7 +469,7 @@ function makeObstacles(){
 
 /* =================== Spielzustand =================== */
 let S=null, selMap=LS.get("bv_map","wiese"), selDiff=LS.get("bv_diff","normal"), selMode=LS.get("bv_mode","campaign");
-if(!MAPS[selMap]) selMap="wiese"; if(!DIFF[selDiff]) selDiff="normal"; if(selMode!=="endless") selMode="campaign";
+if(!MAPS[selMap]) selMap="wiese"; if(!DIFF[selDiff]) selDiff="normal"; if(!["campaign","endless","bossrush"].includes(selMode)) selMode="campaign"; if(MAPS[selMap].req&&PROF.lvl<MAPS[selMap].req) selMap="wiese";
 let achs={}; try{ achs=JSON.parse(LS.get("bv_ach","{}"))||{}; }catch(e){ achs={}; }
 const bestKey=()=>S.mode+"_"+S.map+"_"+S.diff;
 const perksOn=()=>S.mode==="endless"||S.endless;
@@ -446,7 +480,7 @@ function freshMods(){ return {dmgMul:1,dmgFlat:0,rateMul:1,rangeMul:1,costMul:1,
   typeRange:Object.fromEntries(TKEYS.map(k=>[k,1])),waveGold:0,pushMul:1,rampMul:1,auraAdd:0,startLvl:1,poisonSpread:false,deathExplode:false,killBonus:false,bossHp:1,shield:0,soul:false,heroCdMul:1,tierAdd:0}; }
 function blankState(mode,map,diff){
   const D=DIFF[diff];
-  return {mode,map,diff,gold:D.gold,lives:D.lives,wave:0,running:false,queue:[],spawnT:0,
+  return {mode,map,diff,chal:null,gold:D.gold+(mode==="bossrush"?220:0),lives:D.lives,wave:0,running:false,queue:[],spawnT:0,
     enemies:[],towers:[],shots:[],fx:[],texts:[],bolts:[],beams:[],meteors:[],parts:[],obst:[],chopped:0,
     sel:null,build:null,casting:null,hover:null,over:false,endless:false,moveHero:false,
     speed:S?S.speed:1,paused:false,time:0,cd:{meteor:0,ice:0,hero:0},pending:0,auto:S?S.auto:LS.get("bv_auto","0")==="1",autoT:-1,
@@ -456,7 +490,11 @@ function blankState(mode,map,diff){
 }
 const deckKeys=()=>TKEYS.filter(k=>S.deck[k]);
 
-function stats(t){
+function stats(t){ const s=baseStats(t); if(t.spec==null||!SPECS[t.type]) return s; const m=SPECS[t.type][t.spec].m;
+  if(m.dmg) s.dmg*=m.dmg; if(m.rate) s.rate/=m.rate; if(m.range) s.range*=m.range; if(m.splashMul) s.splash*=m.splashMul; if(m.splashAdd) s.splash=Math.max(s.splash,m.splashAdd);
+  if(m.slow) s.slow=Math.min(.85,s.slow+m.slow); if(m.slowT) s.slowT+=m.slowT; if(m.multi) s.multi+=m.multi; if(m.chain) s.chain+=m.chain; if(m.push) s.push*=m.push; if(m.aura) s.aura+=m.aura; if(m.income) s.income=Math.round(s.income*m.income);
+  s.burnSpec=!!m.burn; s.stun=m.stun||0; s.rampSpec=m.ramp||1; s.interest=!!m.interest; return s; }
+function baseStats(t){
   const b=TT[t.type], l=t.lvl-1, M=S.mods, tier=Math.min(4,(t.tier||1)+M.tierAdd), ws=S.ws[t.type]||0;
   const tierMul=Math.pow(1.4,tier-1), wsMul=1+.06*ws;
   let aura=1, rAura=1;
@@ -494,24 +532,27 @@ function placeHeroAuto(){
 function heroXp(n){ const h=S.hero; if(!h||h.lvl>=10) return; h.xp+=n; const need=8+h.lvl*6; if(h.xp>=need){ h.xp-=need; h.lvl++; h.st=heroStats(); addText(h.x,h.y-.5,"Stufe "+h.lvl+"!","#9fe3ff"); SND.play("up"); } }
 
 function setupMap(map){ loadMap(map); S.obst=makeObstacles(); buildBg(); }
-function newRun(mode,map,diff){
+function applyChal(fresh){ const c=S.chal; if(c==="rich"){ S.mods.goldMul*=2; if(fresh) S.lives=10; } if(c==="poor") S.mods.costMul*=1.5; if(c==="glass"){ S.mods.dmgMul*=1.5; if(fresh) S.lives=5; } }
+function startDaily(){ const dc=dailyChal(); newRun("daily",dc.map,"normal"); S.chal=dc.chal[0]; applyChal(true); recalcAll(); buildDock(); refresh(); }
+function newRun(mode,map,diff){ track("games");
   fixDeck(); S=blankState(mode,map,diff); setupMap(map); LS.del("bv_save"); placeHeroAuto(); recalcAll(); buildDock(); refresh();
 }
 function makeTower(type,c,r,tier){ const t={type,c,r,x:c+.5,y:r+.5,lvl:1,tier:tier||1,cd:0,spent:costOf(type),mode:TT[type].mode||"first",kills:0,dmg:0,kick:0,ang:-Math.PI/2}; t.st=stats(t); return t; }
 function saveGame(){
   if(S.over) return;
-  LS.set("bv_save",JSON.stringify({v:4,mode:S.mode,map:S.map,diff:S.diff,gold:S.gold,lives:S.lives,wave:S.wave,endless:S.endless,stats:S.stats,chopped:S.chopped,
+  LS.set("bv_save",JSON.stringify({v:4,chal:S.chal,mode:S.mode,map:S.map,diff:S.diff,gold:S.gold,lives:S.lives,wave:S.wave,endless:S.endless,stats:S.stats,chopped:S.chopped,
     obst:S.obst.map(o=>[o.c,o.r]),deck:S.deck,ws:S.ws,heroId:S.heroId,hero:S.hero?[S.hero.c,S.hero.r,S.hero.lvl,S.hero.xp]:null,perks:S.perks,nextPerk:S.nextPerk,perkQueue:S.perkQueue,phoenixUsed:S.phoenixUsed,
-    towers:S.towers.map(t=>[t.type,t.c,t.r,t.lvl,t.spent,t.mode,t.kills,Math.round(t.dmg),t.tier])}));
+    towers:S.towers.map(t=>[t.type,t.c,t.r,t.lvl,t.spent,t.mode,t.kills,Math.round(t.dmg),t.tier,t.spec])}));
 }
 function readSave(){ try{ const o=JSON.parse(LS.get("bv_save","null")); return o&&o.v===4&&MAPS[o.map]&&DIFF[o.diff]?o:null; }catch(e){ return null; } }
 function loadGame(o){
   S=blankState(o.mode,o.map,o.diff); loadMap(o.map);
   Object.assign(S,{gold:o.gold,lives:o.lives,wave:o.wave,endless:!!o.endless,stats:Object.assign(S.stats,o.stats||{}),deck:o.deck,ws:o.ws||{},heroId:o.heroId,chopped:o.chopped||0,
-    perks:o.perks||[],nextPerk:o.nextPerk||PERK_EVERY,perkQueue:o.perkQueue||0,phoenixUsed:!!o.phoenixUsed});
+    chal:o.chal||null,perks:o.perks||[],nextPerk:o.nextPerk||PERK_EVERY,perkQueue:o.perkQueue||0,phoenixUsed:!!o.phoenixUsed});
   const all=makeObstacles(); S.obst=all.filter(a=>(o.obst||[]).some(b=>b[0]===a.c&&b[1]===a.r)); buildBg();
   for(const id of S.perks){ const p=PERKS.find(x=>x.id===id); if(p&&p.mod) p.mod(S.mods); }
-  for(const a of o.towers){ if(!TT[a[0]]) continue; const t=makeTower(a[0],a[1],a[2],a[8]||1); Object.assign(t,{lvl:a[3],spent:a[4],mode:a[5]||t.mode,kills:a[6]||0,dmg:a[7]||0}); S.towers.push(t); }
+  if(S.chal) applyChal(false);
+  for(const a of o.towers){ if(!TT[a[0]]) continue; const t=makeTower(a[0],a[1],a[2],a[8]||1); Object.assign(t,{lvl:a[3],spent:a[4],mode:a[5]||t.mode,kills:a[6]||0,dmg:a[7]||0,spec:a[9]==null?undefined:a[9]}); S.towers.push(t); }
   if(o.hero&&HEROES[S.heroId]){ S.hero={c:o.hero[0],r:o.hero[1],x:o.hero[0]+.5,y:o.hero[1]+.5,lvl:o.hero[2],xp:o.hero[3],cd:0,kick:0,ang:0,kills:0}; } else placeHeroAuto();
   recalcAll(); buildDock(); refresh();
   if(S.perkQueue>0) setTimeout(showPerkPick,50);
@@ -556,6 +597,10 @@ function buildBg(){
     } else if(MAPID==="wueste"){
       if(k<.55){ g.strokeStyle="rgba(150,100,45,.25)"; g.lineWidth=Math.max(1,T*.03); g.beginPath(); g.arc(X,Y+T*.25,T*.3,Math.PI*1.2,Math.PI*1.8); g.stroke(); g.strokeStyle="rgba(255,240,200,.25)"; g.beginPath(); g.arc(X,Y+T*.21,T*.3,Math.PI*1.25,Math.PI*1.75); g.stroke(); }
       else { g.fillStyle="#a68a66"; g.beginPath(); g.ellipse(X,Y,T*.06,T*.045,0,0,7); g.fill(); }
+    } else if(MAPID==="vulkan"){
+      if(k<.3){ g.strokeStyle="rgba(255,110,30,.6)"; g.lineWidth=Math.max(1,T*.025); g.beginPath(); g.moveTo(X,Y); g.lineTo(X+T*.12,Y+T*.05); g.lineTo(X+T*.22,Y-T*.03); g.lineTo(X+T*.3,Y+T*.02); g.stroke(); g.strokeStyle="rgba(255,200,80,.35)"; g.lineWidth=Math.max(1,T*.01); g.stroke(); }
+      else if(k<.45){ g.fillStyle="rgba(255,140,40,.7)"; g.beginPath(); g.arc(X,Y,T*.025,0,7); g.fill(); }
+      else { g.fillStyle="#2e2421"; g.beginPath(); g.ellipse(X,Y,T*.08,T*.055,0,0,7); g.fill(); g.fillStyle="rgba(255,255,255,.08)"; g.beginPath(); g.ellipse(X-T*.02,Y-T*.015,T*.03,T*.015,0,0,7); g.fill(); }
     } else {
       if(k<.6){ g.fillStyle="rgba(255,255,255,.9)"; g.beginPath(); g.arc(X,Y,T*.02,0,7); g.fill(); }
       else { g.fillStyle="rgba(150,175,200,.35)"; g.beginPath(); g.ellipse(X,Y,T*.15,T*.05,0,0,7); g.fill(); }
@@ -604,6 +649,7 @@ function drawTower(t,ghost){
   if(ghost) ctx.globalAlpha=.6;
   ctx.drawImage(c,x-T*.6,y-T*.78,c.width/DPR,c.height/DPR);
   const top=y-T*.2, a=t.ang||-Math.PI/2, b=TT[t.type];
+  if(t.spec!=null&&!ghost&&SPECS[t.type]) drawEmoji(SPECS[t.type][t.spec].i,x+T*.33,y-T*.6,T*.26);
   if(t.lvl>=4&&!ghost){ ctx.strokeStyle="rgba(255,220,110,"+(.35+.25*Math.sin(S.time*4+t.c))+")"; ctx.lineWidth=Math.max(2,T*.04); ctx.beginPath(); ctx.ellipse(x,y+T*.3,T*.46,T*.16,0,0,7); ctx.stroke(); }
   ctx.save(); ctx.translate(x,top-T*.06);
   if(t.type==="cannon"){ ctx.rotate(a); ctx.fillStyle="#2b2d31"; const off=tier>=2?[-.075,.075]:[0];
@@ -666,21 +712,21 @@ const towerAt=(x,y)=>S.towers.find(t=>t.c===x&&t.r===y);
 const heroAt=(x,y)=>S.hero&&S.hero.c===x&&S.hero.r===y;
 const obstAt=(x,y)=>S.obst.find(o=>o.c===x&&o.r===y);
 const canBuild=(x,y)=>x>=0&&x<COLS&&y>=0&&y<ROWS&&!pathSet.has(x+","+y)&&!towerAt(x,y)&&!heroAt(x,y)&&!obstAt(x,y);
-function addText(x,y,s,c){ if(S.texts.length>40) S.texts.shift(); S.texts.push({x,y,s,t:0,c}); }
-function addPart(p){ if(S.parts.length<320) S.parts.push(p); }
+function addText(x,y,s,c){ if(!SET.texts&&c!=="#9fe3ff") return; if(S.texts.length>40) S.texts.shift(); S.texts.push({x,y,s,t:0,c}); }
+function addPart(p){ if(SET.fx&&S.parts.length<320) S.parts.push(p); }
 function addFx(f){ if(S.fx.length<120) S.fx.push(f); }
-function addGold(n,x,y){ S.gold+=n; S.stats.earned+=n; if(x!==undefined) addText(x,y,"+"+n); if(S.stats.earned>=2000) unlock("rich"); }
+function addGold(n,x,y){ track("gold",n); S.gold+=n; S.stats.earned+=n; if(x!==undefined) addText(x,y,"+"+n); if(S.stats.earned>=2000) unlock("rich"); }
 
 function place(type,x,y){
   const c=costOf(type); if(S.gold<c){ toast("Nicht genug Gold"); SND.play("err"); return false; }
   S.gold-=c; const t=makeTower(type,x,y,S.deck[type]); t.spent=c; t.lvl=S.mods.startLvl; S.towers.push(t); recalcAll();
   addFx({x:t.x,y:t.y,r:.55,t:0,life:.3,c:"255,230,150"}); for(let i=0;i<8;i++) addPart({x:t.x,y:t.y+.3,vx:(Math.random()-.5)*2,vy:-Math.random()*1.5,t:0,life:.5,c:"#c9b394"});
-  SND.play("build"); if(S.towers.length>=15) unlock("army");
+  SND.play("build"); track("builds"); if(S.towers.length>=15) unlock("army");
   refresh(); return true;
 }
-function upgrade(t){
+function upgrade(t,spec){
   if(t.lvl>=MAXLVL) return; const c=upCost(t); if(S.gold<c){ toast("Nicht genug Gold"); SND.play("err"); return; }
-  S.gold-=c; t.spent+=c; t.lvl++; recalcAll();
+  S.gold-=c; t.spent+=c; t.lvl++; if(t.lvl===4&&SPECS[t.type]) t.spec=spec||0; recalcAll(); track("upgrades");
   for(let i=0;i<10;i++){ const a=i/10*Math.PI*2; addPart({x:t.x,y:t.y,vx:Math.cos(a)*2,vy:Math.sin(a)*2-1,t:0,life:.5,c:"#f2c14e"}); }
   addFx({x:t.x,y:t.y,r:.65,t:0,life:.45,c:"242,193,78"}); SND.play("up");
   if(t.lvl>=4) unlock("master"); refresh();
@@ -697,7 +743,7 @@ const earlyBonus=()=>10+S.wave*2;
 function startWave(){
   if(!canStart()) return;
   if(S.running){ const b=earlyBonus(); addGold(b); toast("⏩ Früh geholt: +"+b+" 🪙"); S.stats.early++; if(S.stats.early>=5) unlock("early"); }
-  S.autoT=-1; S.wave++; const sc=waveScale(S.wave)*DIFF[S.diff].hp, list=makeWave(S.wave);
+  S.autoT=-1; S.wave++; const sc=waveScale(S.mode==="bossrush"?S.wave*2:S.wave)*DIFF[S.diff].hp*(S.chal==="swarm"?.5:1), list=waveList(S.wave);
   if(!S.running) S.shieldLeft=S.mods.shield;
   if(!S.running && S.wave>=3 && S.wave%10!==0 && Math.random()<.18){
     const id=pick(Object.keys(EVENTS)); S.event={id,wave:S.wave}; const E=EVENTS[id];
@@ -715,8 +761,8 @@ function startWave(){
 }
 function spawn(q,d0){
   const b=ET[q.type], hp=Math.round(b.hp*q.scale*(b.boss?S.mods.bossHp:1)), p0=d0?posAt(d0):F0;
-  S.enemies.push({type:q.type,hp,max:hp,d:d0||0,prog:(d0||0)/totalLen,x:p0.x,y:p0.y,scale:q.scale,sumT:2,wave:q.wave,speed:b.speed*(1+Math.random()*.08)*(q.ev==="blood"?1.25:1),r:b.r,
-    gold:b.gold*(q.ev==="blood"?2:1)*(q.ev==="rush"?1.5:1),armor:b.armor?b.armor*(1+.06*(q.wave-1)):0,fly:!!b.fly,heal:!!b.heal,healT:1.5,
+  S.enemies.push({type:q.type,hp,max:hp,d:d0||0,prog:(d0||0)/totalLen,x:p0.x,y:p0.y,scale:q.scale,sumT:2,wave:q.wave,speed:b.speed*(1+Math.random()*.08)*(S.chal==="fast"?1.3:1)*(q.ev==="blood"?1.25:1),r:b.r,
+    gold:b.gold*(q.ev==="blood"?2:1)*(q.ev==="rush"?1.5:1),armor:Math.max(b.armor?b.armor*(1+.06*(q.wave-1)):0,S.chal==="armor"?2.5*(1+.06*(q.wave-1)):0),fly:!!b.fly,heal:!!b.heal,healT:1.5,
     slowUntil:0,slowAmt:0,stunUntil:0,burnT:0,burnDps:0,poisonT:0,poisonDps:0,hitT:0,wob:Math.random()*6});
 }
 function applyPoison(e,d,src){ if(e.dead) return; e.poisonDps=Math.min(e.poisonDps+d,d*4); e.poisonT=4; e.poisonSrc=src; }
@@ -729,14 +775,14 @@ function damage(e,d,src,opts){
   if(src) src.dmg=(src.dmg||0)+done;
   if(M.execute && !ET[e.type].boss && e.hp>0 && e.hp<e.max*M.execute) e.hp=0;
   if(e.hp<=0){
-    e.dead=true; S.stats.kills++; if(src) src.kills=(src.kills||0)+1;
+    e.dead=true; S.stats.kills++; if(src) src.kills=(src.kills||0)+1; track("kills"); addXp(ET[e.type].boss?50:1);
     const hm=S.heroId==="ignis"&&S.hero?1.15:1;
     addGold(Math.max(1,Math.round(e.gold*DIFF[S.diff].goldMul*M.goldMul*hm)),e.x,e.y-.2);
     addFx({x:e.x,y:e.y,r:e.r+.15,t:0,life:.3,c:"255,255,255"});
     for(let i=0;i<5;i++) addPart({x:e.x,y:e.y,vx:(Math.random()-.5)*3,vy:-Math.random()*3-1,t:0,life:.6,c:i%2?"#f2c14e":"#fff3c4"});
     SND.play("die"); heroXp(src===S.hero?2:1);
     const EB=ET[e.type];
-    if(EB.boss){ S.shake=.35; toast("🏆 "+EB.name+" besiegt!","ach"); PROF.bossKills=PROF.bossKills||{}; PROF.bossKills[e.type]=1; if(BOSSES.every(k=>PROF.bossKills[k])) unlock("bosses"); if(e.type==="boss") unlock("dragon"); }
+    if(EB.boss){ track("bosses"); S.shake=.35; toast("🏆 "+EB.name+" besiegt!","ach"); PROF.bossKills=PROF.bossKills||{}; PROF.bossKills[e.type]=1; if(BOSSES.every(k=>PROF.bossKills[k])) unlock("bosses"); if(e.type==="boss") unlock("dragon"); }
     if(EB.split) for(let i=0;i<EB.split;i++) spawn({type:"snake",scale:e.scale,wave:e.wave},Math.max(.01,e.d-i*.35));
     S.killN=(S.killN||0)+1; if(M.killBonus&&S.killN%10===0) addGold(25,e.x,e.y-.5);
     if(M.deathExplode&&!opts.chain) (S.explQ=S.explQ||[]).push({x:e.x,y:e.y,dmg:e.max*.15});
@@ -760,6 +806,8 @@ function hit(s){
   } else if(s.tg && !s.tg.dead) damage(s.tg,s.dmg,s.src);
   if(M.fire){ for(const e of S.enemies) if(!e.dead && Math.hypot(e.x-s.tx,e.y-s.ty)<=.7){ if(e!==s.tg) damage(e,s.dmg*.4,s.src,{quiet:1}); burn(e,s.dmg*.2,s.src); }
     addFx({x:s.tx,y:s.ty,r:.7,t:0,life:.3,c:"255,120,30"}); }
+  if(s.src&&s.src.st&&s.src.st.burnSpec) for(const e of S.enemies) if(!e.dead&&!e.fly&&Math.hypot(e.x-s.tx,e.y-s.ty)<=s.splash) burn(e,s.dmg*.25,s.src);
+  if(s.poison&&s.splash) for(const e of S.enemies) if(!e.dead&&e!==s.tg&&Math.hypot(e.x-s.tx,e.y-s.ty)<=s.splash) applyPoison(e,s.pdmg*.7,s.src);
   if(s.poison&&s.tg&&!s.tg.dead){ applyPoison(s.tg,s.pdmg,s.src); if(M.poisonSpread) for(const e of S.enemies) if(e!==s.tg&&!e.dead&&Math.hypot(e.x-s.tx,e.y-s.ty)<.9) applyPoison(e,s.pdmg*.5,s.src); }
   if(s.push){ for(const e of S.enemies){ if(e.dead||e.fly||Math.hypot(e.x-s.tx,e.y-s.ty)>.7) continue; const pr=ET[e.type].boss?.2:1; e.d=Math.max(0,e.d-s.push*pr); e.prog=e.d/totalLen; } addFx({x:s.tx,y:s.ty,r:.7,t:0,life:.4,c:"200,235,245"}); }
   if(s.tg) applyHitMods(s.tg,s.dmg,s.src);
@@ -787,6 +835,7 @@ function zapChain(from,first,dmg,jumps,src,proc){
     for(const e of S.enemies){ if(e.dead||hitL.includes(e)) continue; const dd=Math.hypot(e.x-cur.x,e.y-cur.y); if(dd<nd){ nd=dd; nb=e; } }
     if(!nb) break; d*=.85; hitL.push(nb); pts.push({x:nb.x,y:nb.y}); damage(nb,d,src,{quiet:proc}); if(!proc&&S.mods.fire) burn(nb,d*.2,src); cur=nb;
   }
+  if(src&&src.st&&src.st.stun) for(const e of hitL) e.stunUntil=Math.max(e.stunUntil,S.time+src.st.stun);
   if(S.bolts.length>40) return;
   const jag=[]; for(let i=0;i<pts.length-1;i++){ const a=pts[i],b=pts[i+1]; jag.push(a); for(let k=1;k<4;k++){ const f=k/4; jag.push({x:a.x+(b.x-a.x)*f+(Math.random()-.5)*.25,y:a.y+(b.y-a.y)*f+(Math.random()-.5)*.25}); } }
   jag.push(pts[pts.length-1]); S.bolts.push({pts:jag,t:0,life:.18,c:proc?"255,230,120":"160,130,255"});
@@ -802,8 +851,8 @@ function meteorDmg(){ return Math.round(120*waveScale(Math.max(1,S.wave))*(S.wav
 function spellCd(k){ return SPELLS[k].cd*S.mods.spellCd*(S.heroId==="merlin"&&S.hero?.75:1); }
 function castSpell(k,x,y){
   if(S.cd[k]>0||S.over) return;
-  if(k==="meteor"){ S.meteors.push({x,y,t:0,delay:.7,r:1.4,dmg:meteorDmg()}); S.cd.meteor=spellCd("meteor"); }
-  else if(k==="ice"){ for(const e of S.enemies){ e.slowAmt=Math.max(S.time<e.slowUntil?e.slowAmt:0,.6); e.slowUntil=S.time+4; } S.iceFlash=.8; SND.play("ice"); S.cd.ice=spellCd("ice"); }
+  if(k==="meteor"){ S.meteors.push({x,y,t:0,delay:.7,r:1.4,dmg:meteorDmg()}); S.cd.meteor=spellCd("meteor"); track("spells"); }
+  else if(k==="ice"){ for(const e of S.enemies){ e.slowAmt=Math.max(S.time<e.slowUntil?e.slowAmt:0,.6); e.slowUntil=S.time+4; } S.iceFlash=.8; SND.play("ice"); S.cd.ice=spellCd("ice"); track("spells"); }
   S.casting=null; refresh();
 }
 function useAbility(){
@@ -813,23 +862,25 @@ function useAbility(){
   else if(S.heroId==="lyra"){ const L=findTargets(h.x,h.y,h.st.range+.4,1,"first",40); for(const e of L){ for(let i=0;i<3;i++) S.shots.push({type:"arrow",src:h,x:h.x+(Math.random()-.5)*.6,y:h.y-.3,tg:e,tx:e.x,ty:e.y,sp:9+Math.random()*3,dmg:h.st.dmg*1.6,ang:0}); } }
   else if(S.heroId==="merlin"){ for(const e of S.enemies) e.stunUntil=S.time+3; S.iceFlash=.6; addFx({x:h.x,y:h.y,r:8,t:0,life:.7,c:"180,160,255"}); }
   else if(S.heroId==="ignis"){ for(const e of S.enemies) burn(e,e.max*.06+h.st.dmg,h); addFx({x:h.x,y:h.y,r:8,t:0,life:.7,c:"255,120,40"}); }
-  S.cd.hero=H.ab.cd*S.mods.heroCdMul; SND.play("ability"); refresh();
+  track("spells"); S.cd.hero=H.ab.cd*S.mods.heroCdMul; SND.play("ability"); refresh();
 }
 function waveCleared(){
   S.running=false; let total=0;
   for(let i=0;i<S.pending;i++) total+=15+(S.wave-i);
-  let mine=0; for(const t of S.towers) if(t.type==="mine"){ const g=t.st.income*S.pending; mine+=g; addText(t.x,t.y-.3,"+"+g); t.kick=1; }
+  let mine=0; for(const t of S.towers) if(t.type==="mine"){ const g=t.st.income*S.pending+(t.st.interest?Math.min(60,Math.floor(S.gold*.03)):0); mine+=g; addText(t.x,t.y-.3,"+"+g); t.kick=1; }
   if(S.mods.interest) total+=Math.min(100,Math.floor(S.gold*.1));
   total+=S.mods.waveGold*S.pending; if(S.mods.soul) recalcAll();
   if(S.mods.regen) S.lives+=S.mods.regen*S.pending;
   const kr=Math.round((3+Math.floor(S.wave/5))*DIFF[S.diff].kris*S.pending); PROF.kris+=kr; S.krisRun+=kr;
   for(let w=S.wave-S.pending+1; w<=S.wave; w++){ if(w%10===0){ const k=(perksOn()&&w>=30)?"gold":"silber"; giveChest(k); S.loot.push(k); } else if(w%5===0){ giveChest("holz"); S.loot.push("holz"); } }
-  S.pending=0; addGold(total+mine); SND.play("coin"); heroXp(3);
+  track("waves",S.pending); addXp(10*S.pending); S.pending=0; addGold(total+mine); SND.play("coin"); heroXp(3);
   toast("Welle "+S.wave+" geschafft! +"+(total+mine)+" 🪙 · +"+kr+" 💎");
   if(S.event&&S.event.wave<=S.wave){ S.event=null; recalcAll(); }
   unlock("w1"); if(S.wave>=10 && S.stats.lost===0) unlock("perfect"); if(S.mode==="endless"&&S.wave>=30) unlock("endless30");
   const bk=bestKey(); if(S.wave>(PROF.best[bk]||0)) PROF.best[bk]=S.wave; saveProfile();
-  if(S.mode==="campaign" && S.wave>=MAXW && !S.endless){
+  if(S.mode!=="endless" && S.wave>=maxWaves() && !S.endless){
+    if(S.mode==="daily"&&PROF.dailyWin!==todayStr()){ PROF.dailyWin=todayStr(); PROF.kris+=150; S.krisRun+=150; giveChest("gold"); S.loot.push("gold"); }
+    if(S.mode==="bossrush"){ PROF.kris+=200; S.krisRun+=200; }
     S.over=true; unlock("win"); if(S.diff==="schwer") unlock("hard"); giveChest("gold"); S.loot.push("gold"); if(S.diff==="schwer"){ giveChest("legend"); S.loot.push("legend"); }
     LS.del("bv_save"); SND.play("win"); showEnd(true); refresh(); return;
   }
@@ -948,7 +999,7 @@ function update(dt){
     if(t.type==="sun"){
       let tg=t.beamTg; if(!tg||tg.dead||Math.hypot(tg.x-t.x,tg.y-t.y)>t.st.range){ tg=bestTarget(t.x,t.y,t.st.range,1,t.mode); if(tg!==t.beamTg){ t.beamTg=tg; t.ramp=0; } }
       if(!tg){ t.cd=.1; t.ramp=0; continue; }
-      t.ramp=Math.min(5,(t.ramp||0)+.1*M.rampMul); t.cd=t.st.rate; t.beamT=S.time; t.ang=Math.atan2(tg.y-t.y,tg.x-t.x);
+      t.ramp=Math.min(5,(t.ramp||0)+.1*M.rampMul*(t.st.rampSpec||1)); t.cd=t.st.rate; t.beamT=S.time; t.ang=Math.atan2(tg.y-t.y,tg.x-t.x);
       const d=t.st.dmg*(1+t.ramp)*(crit()?2:1); damage(tg,d,t,{quiet:1}); if(Math.random()<.15) applyHitMods(tg,d,t); continue;
     }
     if(t.type==="electro"){
@@ -1027,7 +1078,7 @@ let frameMs=16, lowFx=false;
 function draw(){
   const now=performance.now()/1000;
   ctx.setTransform(DPR,0,0,DPR,0,0); ctx.clearRect(0,0,COLS*T,ROWS*T);
-  if(S.shake>0){ const a=S.shake*T*.25; ctx.translate((Math.random()-.5)*a,(Math.random()-.5)*a); }
+  if(S.shake>0&&SET.shake){ const a=S.shake*T*.25; ctx.translate((Math.random()-.5)*a,(Math.random()-.5)*a); }
   if(bg) ctx.drawImage(bg,0,0,COLS*T,ROWS*T);
   drawPortal(now); drawCastle(now);
   const h=S.hover, inField=h&&h.x>=0&&h.x<COLS&&h.y>=0&&h.y<ROWS;
@@ -1143,15 +1194,16 @@ function hud(){
   const key=[S.gold,S.lives,S.wave,S.running,S.queue.length===0,S.over,S.auto,S.speed,SND.muted,S.endless,S.perks.length,S.event&&S.event.id,S.build].join("|");
   if(key===lastHud) return; lastHud=key;
   $("gold").textContent=S.gold; $("lives").textContent=S.lives; $("wave").textContent=S.wave;
-  $("maxw").textContent=perksOn()?"∞":MAXW;
+  $("maxw").textContent=perksOn()?"∞":maxWaves();
   $("perkBtn").classList.toggle("hidden",!S.perks.length); $("perkN").textContent=" "+S.perks.length;
   const sb=$("start"); sb.disabled=!canStart();
   sb.textContent = S.running ? (S.queue.length?"Welle läuft …":"⏩ Welle "+(S.wave+1)+" (+"+earlyBonus()+")") : "▶ Welle "+(S.wave+1);
   for(const [kind,k,el] of slotEls){ if(kind!=="tower") continue; el.classList.toggle("poor",S.gold<costOf(k)); el.classList.toggle("sel",S.build===k); }
   const up=$("up"); if(up&&S.sel&&S.sel.type) up.disabled=S.gold<upCost(S.sel);
+  if(S.sel&&S.sel.type) document.querySelectorAll("[data-spec]").forEach(b=>b.disabled=S.gold<upCost(S.sel));
   $("auto").classList.toggle("on",S.auto); $("speed").textContent=S.speed+"×"; $("mute").textContent=SND.muted?"🔇":"🔊";
   const n=S.wave+1, c=waveCounts(n);
-  let p=(S.event?'<span class="ev">'+EVENTS[S.event.id].icon+' '+EVENTS[S.event.id].name+'</span> · ':'')+"<b>Nächste:</b> "+Object.keys(c).map(k=>ET[k].icon+"×"+c[k]).join(" ");
+  let p=(S.chal?'<span class="ev">📅 '+CHALS.find(c=>c[0]===S.chal)[1]+'</span> · ':'')+(S.event?'<span class="ev">'+EVENTS[S.event.id].icon+' '+EVENTS[S.event.id].name+'</span> · ':'')+"<b>Nächste:</b> "+Object.keys(c).map(k=>ET[k].icon+"×"+c[k]).join(" ");
   const bkk=Object.keys(c).find(k=>ET[k].boss); if(bkk) p+=' <span class="warn">⚠️ Boss: '+ET[bkk].name+'!</span>';
   if(n===4) p+=' <span class="warn">Neu: Flieger!</span>'; if(n===6) p+=' <span class="warn">Neu: Ritter mit Rüstung!</span>'; if(n===8) p+=' <span class="warn">Neu: Vampire heilen!</span>';
   if(perksOn()){ const left=S.nextPerk-S.wave; p+=' · <span class="ev">✨ '+(left<=0?'Effekt nach dieser Welle':'Effekt in '+left)+'</span>'; }
@@ -1174,7 +1226,9 @@ function refresh(){
     h+='</span><span class="spacer"></span>';
     if(st.shrineBuff) h=h.replace('</span><span class="spacer">',' · ⛪ +'+Math.round(st.shrineBuff*100)+' %</span><span class="spacer">');
     if(t.type!=="mine"&&t.type!=="shrine") h+='<button id="mode" title="Wen soll der Turm angreifen? (Z)">🎯 '+MODES.find(m=>m[0]===t.mode)[1]+'</button>';
-    h+= t.lvl<MAXLVL ? '<button id="up" class="primary">⬆ Stufe '+(t.lvl+1)+' ('+upCost(t)+' 🪙)</button>' : '<span class="mut">Max. Stufe ⭐</span>';
+    if(t.lvl===3&&SPECS[t.type]) h+='<span class="mut" style="width:100%">Stufe 4 – wähle eine Spezialisierung: '+SPECS[t.type].map(sp=>sp.i+' <b style="font-size:13px">'+sp.n+'</b>: '+sp.d).join(' · ')+'</span>'+SPECS[t.type].map((sp,i)=>'<button class="primary" data-spec="'+i+'">'+sp.i+' '+sp.n+' ('+upCost(t)+' 🪙)</button>').join("");
+    else if(t.lvl>=MAXLVL&&t.spec!=null&&SPECS[t.type]) h+='<span class="mut">'+SPECS[t.type][t.spec].i+' '+SPECS[t.type][t.spec].n+' ⭐</span>';
+    else h+= t.lvl<MAXLVL ? '<button id="up" class="primary">⬆ Stufe '+(t.lvl+1)+' ('+upCost(t)+' 🪙)</button>' : '<span class="mut">Max. Stufe ⭐</span>';
     h+='<button id="sell" class="danger">Verkaufen (+'+sellVal(t)+')</button>';
   } else if(S.moveHero){ h='<b>↔ Held versetzen</b><span class="mut">Tippe auf eine freie Wiese.</span><span class="spacer"></span><button id="cancel">Abbrechen</button>'; }
   else if(S.build){ const b=TT[S.build]; h='<b>'+b.icon+" "+tName(S.build,S.deck[S.build])+'</b><span class="mut">'+b.desc+' · Tippe auf eine freie Wiese. Nochmal unten tippen = abbrechen.</span>'; }
@@ -1182,6 +1236,7 @@ function refresh(){
   else h='<span class="mut">Tipp: Tippe auf Türme, deinen Helden oder Hindernisse für Infos. Zwischen den Wellen gibt es beim Verkaufen 80 % zurück.</span>';
   info.innerHTML=h;
   if($("up")) $("up").onclick=()=>upgrade(S.sel);
+  document.querySelectorAll("[data-spec]").forEach(b=>b.onclick=()=>upgrade(S.sel,+b.dataset.spec));
   if($("sell")) $("sell").onclick=()=>sell(S.sel);
   if($("mode")) $("mode").onclick=()=>cycleMode(S.sel);
   if($("chop")) $("chop").onclick=()=>chop(S.sel);
@@ -1211,7 +1266,7 @@ cv.addEventListener("pointerdown",ev=>{
 });
 document.addEventListener("pointerdown",()=>SND.ensure(),{capture:true});
 $("start").onclick=startWave;
-$("speed").onclick=()=>{ S.speed = S.speed>=3 ? 1 : S.speed+1; hud(); };
+$("speed").onclick=()=>{ S.speed = S.speed>=4 ? 1 : S.speed+1; hud(); };
 $("pause").onclick=togglePause;
 $("auto").onclick=()=>{ S.auto=!S.auto; LS.set("bv_auto",S.auto?"1":"0"); if(S.auto&&!S.running&&!S.over&&S.wave>0) S.autoT=3; if(!S.auto) S.autoT=-1; toast(S.auto?"Auto-Start an":"Auto-Start aus"); hud(); };
 $("mute").onclick=()=>{ SND.toggle(); hud(); };
@@ -1241,15 +1296,16 @@ function showHub(tab){
   if(tab) hubTab=tab; fixDeck(); saveProfile();
   const today=new Date().toISOString().slice(0,10);
   const lockedN=TKEYS.filter(k=>!unlocked(k)).length;
-  const tabs=[["play","⚔️ Spielen"],["chests","📦 Truhen"+(PROF.chests.length?' <span class="badge">'+PROF.chests.length+'</span>':'')],["cards","🃏 Türme & Deck"],["ws","🔧 Werkstatt"],["heroes","🦸 Helden"],["more","📜 Mehr"]];
+  const tabs=[["play","⚔️ Spielen"],["chests","📦 Truhen"+(PROF.chests.length?' <span class="badge">'+PROF.chests.length+'</span>':'')],["cards","🃏 Türme & Deck"],["ws","🔧 Werkstatt"],["heroes","🦸 Helden"],["quests","📋 Aufträge"+(PROF.quests&&PROF.quests.list.some(q=>q.prog>=q.x&&!q.claimed)?' <span class="badge">!</span>':'')],["more","📜 Mehr"]];
   let body="";
   if(hubTab==="play"){
     const sv=readSave(), bk=selMode+"_"+selMap+"_"+selDiff, H=HEROES[PROF.hero];
-    body='<h3>Modus</h3>'+seg([["campaign","🏁 Kampagne","20 Wellen"],["endless","♾️ Unendlich","Effekt-Karte alle "+PERK_EVERY+" Wellen"]],selMode,"mode")+
-      '<h3>Karte</h3>'+seg(Object.keys(MAPS).map(k=>[k,MAPS[k].icon+" "+MAPS[k].name,MAPS[k].note]),selMap,"map")+
+    body='<h3>Modus</h3>'+seg([["campaign","🏁 Kampagne","20 Wellen"],["endless","♾️ Unendlich","Effekt alle "+PERK_EVERY+" Wellen"],["bossrush","👹 Boss-Rush","10 Wellen voller Bosse"]],selMode,"mode")+
+      '<h3>Karte</h3>'+seg(Object.keys(MAPS).map(k=>[k,(MAPS[k].req&&PROF.lvl<MAPS[k].req?"🔒 ":MAPS[k].icon+" ")+MAPS[k].name,MAPS[k].note]),selMap,"map").replace("repeat(4,1fr)","repeat(2,1fr)")+
       '<h3>Schwierigkeit</h3>'+seg(Object.keys(DIFF).map(k=>[k,DIFF[k].name,DIFF[k].lives+" Leben · 💎×"+String(DIFF[k].kris).replace(".",",")]),selDiff,"diff")+
       '<div class="card" style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="font-size:30px">'+H.icon+'</span><span><span class="t">'+H.name+'</span><br><small>Deck: '+TKEYS.filter(k=>PROF.deck[k]).map(k=>TT[k].icon).join(" ")+' · 🏆 Rekord: '+(PROF.best[bk]?'Welle '+PROF.best[bk]:'–')+'</small></span></div>'+
-      '<div class="btns"><button class="primary" id="go" style="font-size:17px;padding:11px 22px">▶ Spiel starten</button>'+(sv?'<button id="cont">↩ Weiterspielen<br><small style="font-weight:600;opacity:.8">'+(sv.mode==="endless"?"♾️ ":"")+MAPS[sv.map].name+', Welle '+sv.wave+'</small></button>':'')+'</div>';
+      '<div class="btns"><button class="primary" id="go" style="font-size:17px;padding:11px 22px">▶ Spiel starten</button>'+(sv?'<button id="cont">↩ Weiterspielen<br><small style="font-weight:600;opacity:.8">'+(sv.mode==="endless"?"♾️ ":sv.mode==="daily"?"📅 ":sv.mode==="bossrush"?"👹 ":"")+MAPS[sv.map].name+', Welle '+sv.wave+'</small></button>':'')+'</div>'+
+      (()=>{ const dc=dailyChal(), done=PROF.dailyWin===todayStr(); return '<div class="card" style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="font-size:28px">📅</span><span style="flex:1;min-width:180px"><span class="t">Tägliche Herausforderung</span><br><small>'+MAPS[dc.map].icon+' '+MAPS[dc.map].name+' · <b>'+dc.chal[1]+'</b>: '+dc.chal[2]+' · 15 Wellen<br>Belohnung: Goldtruhe + 150 💎 '+(done?'· ✅ heute geschafft':'')+'</small></span><button class="green" id="dch">Starten</button></div>'; })();
   } else if(hubTab==="chests"){
     const canDaily=PROF.daily!==today;
     body='<div class="btns" style="margin-top:0"><button id="daily" class="'+(canDaily?"green":"")+'" '+(canDaily?"":"disabled")+'>🎁 Tägliche Truhe '+(canDaily?"abholen":"– morgen wieder")+'</button></div>'+
@@ -1270,17 +1326,27 @@ function showHub(tab){
     body='<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr))">'+Object.keys(HEROES).map(id=>{ const H=HEROES[id], own=PROF.heroes[id], act=PROF.hero===id;
       return '<div class="card" style="'+(act?"box-shadow:0 0 0 2px var(--gold)":"")+'"><div class="row"><span style="font-size:34px;'+(own?"":"filter:grayscale(1)")+'">'+H.icon+'</span><span class="t">'+H.name+'</span></div><small>'+H.ab.icon+' <b>'+H.ab.name+'</b>: '+H.ab.desc+'<br>✨ '+H.passive+'</small><div class="btns" style="justify-content:flex-start">'+
         (act?'<b style="color:var(--gold)">✓ Ausgewählt</b>':own?'<button data-hero="'+id+'">Auswählen</button>':'<button class="primary" data-buyhero="'+id+'" '+(PROF.kris<H.price?"disabled":"")+'>🔓 '+H.price+' 💎</button>')+'</div></div>'; }).join("")+'</div><p style="font-size:13px;margin-top:8px">Helden steigen im Spiel durch Kills auf (bis Stufe 10). Gesperrte Helden kannst du auch in Gold- und Legendären Truhen finden.</p>';
+  } else if(hubTab==="quests"){
+    ensureQuests(); const need=xpNeed();
+    body='<div class="card"><div class="row"><span style="font-size:28px">⭐</span><span style="flex:1"><span class="t">Spielerlevel '+PROF.lvl+'</span><br><small>'+PROF.xp+' / '+need+' EP · Nächste Belohnung: '+(50+(PROF.lvl+1)*10)+' 💎'+((PROF.lvl+1)%5===0?' + Goldtruhe':'')+(PROF.lvl<5?' · Ab Level 5: 🌋 Vulkan-Karte':'')+'</small><div class="lvlbar"><div style="width:'+Math.round(PROF.xp/need*100)+'%"></div></div></span></div></div>'+
+      '<h3>Tägliche Aufträge</h3><div class="grid">'+PROF.quests.list.map((q,i)=>{ const Q=QUESTS.find(x=>x[0]===q.id), ok=q.prog>=q.x;
+        return '<div class="card row" style="flex-wrap:wrap"><span style="flex:1;min-width:160px"><span class="t">'+Q[1].replace("{x}",q.x)+'</span><br><small>'+q.prog+' / '+q.x+' · Belohnung: '+q.rew+' 💎</small><div class="lvlbar"><div style="width:'+Math.round(q.prog/q.x*100)+'%"></div></div></span>'+(q.claimed?'<b style="color:var(--green)">✓ Abgeholt</b>':'<button class="'+(ok?"green":"")+'" data-claim="'+i+'" '+(ok?"":"disabled")+'>Abholen</button>')+'</div>'; }).join("")+'</div>'+
+      '<p style="font-size:13px;margin-top:10px">Alle 3 geschafft = Bonus-Silbertruhe '+(PROF.quests.bonus?'✅':'')+'. Neue Aufträge gibt es jeden Tag.</p>';
   } else {
-    body='<div class="btns" style="margin-top:0"><button id="help">❓ Anleitung</button><button id="achb">🏆 Erfolge '+ACH.filter(a=>achs[a[0]]).length+'/'+ACH.length+'</button></div>'+
+    body='<div class="btns" style="margin-top:0"><button id="help">❓ Anleitung</button><button id="lex">📖 Gegner-Lexikon</button><button id="stt">📊 Statistiken</button><button id="setb">⚙️ Einstellungen</button><button id="codeb">💾 Spielstand-Code</button><button id="achb">🏆 Erfolge '+ACH.filter(a=>achs[a[0]]).length+'/'+ACH.length+'</button></div>'+
       '<h3>Alle Effekt-Karten ('+PERKS.length+') – antippen für Details</h3><div class="chips">'+PERKS.map(p=>'<button class="chip r-'+p.r+'" data-pall="'+p.id+'">'+p.icon+' '+p.name+'</button>').join("")+'</div>'+
       '<p style="font-size:13px;margin-top:10px"><span style="color:var(--c-common)">Gewöhnlich</span> · <span style="color:var(--c-rare)">Selten</span> · <span style="color:var(--c-epic)">Episch</span> · <span style="color:var(--c-legendary)">Legendär</span> · <span style="color:var(--c-mythic)">Mythisch (ca. 1 von 100)</span></p>'+
       '<p style="font-size:12px">Dein Fortschritt wird in diesem Browser gespeichert (iPad und PC getrennt).</p>';
   }
-  overlay('<div class="hubhead"><h1 class="goldtxt" style="margin:0">🏰 Burghof</h1><span class="kris">💎 '+PROF.kris+'</span></div><div class="tabs">'+tabs.map(([k,l])=>'<button data-tab="'+k+'" class="'+(k===hubTab?"sel":"")+'">'+l+'</button>').join("")+'</div>'+body,true);
+  overlay('<div class="hubhead"><h1 class="goldtxt" style="margin:0">🏰 Burghof</h1><span class="spacer"></span><span class="kris" style="color:#ffd77a;border-color:rgba(255,215,120,.45)">⭐ Lv '+PROF.lvl+'</span><span class="kris">💎 '+PROF.kris+'</span></div><div class="tabs">'+tabs.map(([k,l])=>'<button data-tab="'+k+'" class="'+(k===hubTab?"sel":"")+'">'+l+'</button>').join("")+'</div>'+body,true);
   const on=(sel,fn)=>document.querySelectorAll(sel).forEach(b=>b.onclick=ev=>fn(b,ev));
   on("[data-tab]",b=>showHub(b.dataset.tab));
   on("[data-mode]",b=>{ selMode=b.dataset.mode; LS.set("bv_mode",selMode); showHub(); });
-  on("[data-map]",b=>{ selMap=b.dataset.map; LS.set("bv_map",selMap); showHub(); });
+  on("[data-claim]",b=>{ const q=PROF.quests.list[+b.dataset.claim]; if(!q||q.claimed||q.prog<q.x) return; q.claimed=true; PROF.kris+=q.rew; SND.play("coin"); toast("📋 +"+q.rew+" 💎","ach");
+    if(!PROF.quests.bonus&&PROF.quests.list.every(x=>x.claimed)){ PROF.quests.bonus=true; PROF.chests.push({k:"silber"}); toast("🎁 Alle Aufträge erledigt: Silbertruhe!","ach"); } saveProfile(); showHub(); });
+  if($("dch")) $("dch").onclick=()=>{ SND.ensure(); startDaily(); hideOverlay(); };
+  if($("lex")) $("lex").onclick=showLexikon; if($("stt")) $("stt").onclick=showStats; if($("setb")) $("setb").onclick=showSettings; if($("codeb")) $("codeb").onclick=showCode;
+  on("[data-map]",b=>{ if(MAPS[b.dataset.map].req&&PROF.lvl<MAPS[b.dataset.map].req){ toast("🔒 Ab Spielerlevel "+MAPS[b.dataset.map].req); SND.play("err"); return; } selMap=b.dataset.map; LS.set("bv_map",selMap); showHub(); });
   on("[data-diff]",b=>{ selDiff=b.dataset.diff; LS.set("bv_diff",selDiff); showHub(); });
   if($("go")) $("go").onclick=()=>{ SND.ensure(); newRun(selMode,selMap,selDiff); hideOverlay(); };
   if($("cont")) $("cont").onclick=()=>{ SND.ensure(); loadGame(readSave()); hideOverlay(); };
@@ -1306,6 +1372,37 @@ function showHub(tab){
   if($("help")) $("help").onclick=()=>showHelp(()=>showHub());
   if($("achb")) $("achb").onclick=()=>showAch(()=>showHub());
 }
+function showLexikon(){
+  overlay('<h1 class="goldtxt">📖 Gegner-Lexikon</h1><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">'+Object.keys(ET).map(k=>{ const e=ET[k];
+    return '<div class="card row"><span style="font-size:32px">'+e.icon+'</span><span><span class="t">'+e.name+(e.boss?' <span class="badge">BOSS</span>':'')+'</span><br><small>'+(e.boss?e.desc:ENEMY_DESC[k]||"")+'<br>Leben '+e.hp+' · Tempo '+e.speed+(e.armor?' · Rüstung '+e.armor:'')+(e.fly?' · fliegt':'')+'</small></span></div>'; }).join("")+'</div><div class="btns"><button class="primary" id="back">Zurück</button></div>',true);
+  $("back").onclick=()=>showHub("more");
+}
+function showStats(){
+  const t=PROF.tot, rec=Object.keys(PROF.best).sort().map(k=>{ const [m,mp,d]=k.split("_"); return '<tr><td>'+({campaign:"🏁",endless:"♾️",bossrush:"👹",daily:"📅"}[m]||"")+' '+(MAPS[mp]?MAPS[mp].name:mp)+' · '+(DIFF[d]?DIFF[d].name:d)+'</td><td>Welle '+PROF.best[k]+'</td></tr>'; }).join("");
+  overlay('<h1 class="goldtxt">📊 Statistiken</h1><div class="statgrid"><div class="stat">Spielerlevel<b>'+PROF.lvl+'</b></div><div class="stat">Spiele<b>'+t.games+'</b></div><div class="stat">Besiegte Gegner<b>'+t.kills+'</b></div><div class="stat">Geschaffte Wellen<b>'+t.waves+'</b></div><div class="stat">Bosse besiegt<b>'+t.bosses+'</b></div><div class="stat">Truhen geöffnet<b>'+t.chests+'</b></div><div class="stat">Gold verdient<b>'+t.gold+'</b></div><div class="stat">Türme gebaut<b>'+t.builds+'</b></div><div class="stat">Erfolge<b>'+ACH.filter(a=>achs[a[0]]).length+'/'+ACH.length+'</b></div></div>'+
+    (rec?'<h3>Rekorde</h3><table class="droptab">'+rec+'</table>':'')+'<div class="btns"><button class="primary" id="back">Zurück</button></div>',true);
+  $("back").onclick=()=>showHub("more");
+}
+function showSettings(){
+  const row=(k,l,d)=>'<div class="toggle"><span><b>'+l+'</b><br><small style="color:var(--muted)">'+d+'</small></span><button data-set="'+k+'" class="'+(SET[k]?"on":"")+'">'+(SET[k]?"An":"Aus")+'</button></div>';
+  overlay('<h1 class="goldtxt">⚙️ Einstellungen</h1>'+row("fx","Partikel-Effekte","Aus = flüssiger auf schwachen Handys")+row("texts","Gold-Zahlen","Die +Gold-Zahlen über besiegten Gegnern")+row("shake","Bildschirmwackeln","Bei Treffern an der Burg und Explosionen")+
+    '<div class="toggle"><span><b>Ton</b></span><button id="sndt" class="'+(SND.muted?"":"on")+'">'+(SND.muted?"Aus":"An")+'</button></div><p style="font-size:13px;margin-top:10px">Tempo geht im Spiel jetzt bis 4×.</p><div class="btns"><button class="primary" id="back">Zurück</button></div>');
+  document.querySelectorAll("[data-set]").forEach(b=>b.onclick=()=>{ SET[b.dataset.set]=!SET[b.dataset.set]; LS.set("bv_set",JSON.stringify(SET)); showSettings(); });
+  $("sndt").onclick=()=>{ SND.toggle(); showSettings(); };
+  $("back").onclick=()=>showHub("more");
+}
+function showCode(){
+  let code=""; try{ code=btoa(unescape(encodeURIComponent(JSON.stringify({p:PROF,a:achs})))); }catch(e){}
+  overlay('<h1 class="goldtxt">💾 Spielstand-Code</h1><p>So überträgst du deinen Fortschritt (Kristalle, Karten, Helden, Level) z. B. vom PC aufs iPad: Code hier kopieren und auf dem anderen Gerät bei „Code laden“ einfügen.</p>'+
+    '<h3>Dein Code</h3><textarea id="cout" readonly>'+code+'</textarea><div class="btns"><button class="primary" id="ccopy">📋 Kopieren</button></div>'+
+    '<h3>Code laden</h3><textarea id="cin" placeholder="Code hier einfügen …"></textarea><div class="btns"><button class="danger" id="cload">Laden (überschreibt diesen Spielstand)</button><button id="back">Zurück</button></div>');
+  $("ccopy").onclick=()=>{ const t=$("cout"); t.select(); try{ navigator.clipboard.writeText(t.value).then(()=>toast("Code kopiert!"),()=>{ document.execCommand("copy"); toast("Code kopiert!"); }); }catch(e){ try{ document.execCommand("copy"); toast("Code kopiert!"); }catch(e2){} } };
+  let armed=false;
+  $("cload").onclick=()=>{ let o=null; try{ o=JSON.parse(decodeURIComponent(escape(atob($("cin").value.trim())))); }catch(e){} if(!o||!o.p||o.p.v!==4){ toast("Ungültiger Code"); SND.play("err"); return; }
+    if(!armed){ armed=true; $("cload").textContent="Wirklich überschreiben? Nochmal tippen"; return; }
+    PROF=o.p; achs=o.a||{}; saveProfile(); LS.set("bv_ach",JSON.stringify(achs)); location.reload(); };
+  $("back").onclick=()=>showHub("more");
+}
 function showChestInfo(k,idx){
   const C=CHESTS[k], rows=[];
   rows.push(["Karten",C.cards+(C.guarantee?" (1× "+TIERN[C.guarantee-1]+" garantiert)":"")]);
@@ -1324,7 +1421,7 @@ function showChestInfo(k,idx){
   if($("upc")) $("upc").onclick=()=>{ if(PROF.kris<C.upCost) return; PROF.kris-=C.upCost; PROF.chests[idx]={k:C.up}; saveProfile(); SND.play("up"); toast("⬆ "+U.name+"!","ach"); showChestInfo(C.up,idx); };
 }
 function openChest(k){
-  const C=CHESTS[k], R=rollChest(k);
+  const C=CHESTS[k], R=rollChest(k); track("chests");
   overlay('<h1 class="goldtxt">'+C.name+'</h1>'+chestHtml(C,"").replace('class="chest"','class="chest big shake"')+'<p>Wird geöffnet …</p>');
   SND.play("chest");
   setTimeout(()=>{
@@ -1349,6 +1446,8 @@ function showHelp(back){
     '<li><b>Unendlich-Modus:</b> Alle '+PERK_EVERY+' Wellen wählst du 1 von 3 Effekt-Karten ('+PERKS.length+' Karten, 5 Seltenheiten).</li>'+
     '<li><b>Events:</b> Blutmond, Nebel, Gewitter, Schatzgoblin, Ansturm, Segen und ein Händler.</li>'+
     '<li>🦇 Flieger: Kanonen & Windtürme treffen sie nicht · 🤺 Ritter: Rüstung · 🧛 Vampire heilen.</li>'+
+    '<li><b>Stufe 4:</b> Jeder Turm kann sich spezialisieren – du wählst einen von zwei Wegen.</li>'+
+    '<li><b>Spielerlevel & Aufträge:</b> Für Kills und Wellen bekommst du EP. Jeden Tag gibt es 3 Aufträge und eine Herausforderung.</li>'+
     '<li><b>Bosse alle 10 Wellen:</b> 🗿 Steinriese, 🐲 Drache, 🐍 Hydra (teilt sich), 🧟 Nekromant (ruft Skelette), 👿 Dämonenfürst (rast los).</li>'+
     '<li>Am PC: 1–6 Türme, Q/W Zauber, E Held, Leertaste, P, T, A, M, U, Z, Esc</li></ul>'+
     '<div class="btns"><button class="primary" id="back">Zurück</button></div>');
@@ -1372,7 +1471,7 @@ function showEnd(won){
   const loot=S.loot.length?'<div class="loot">'+S.loot.map(k=>{ const C=CHESTS[k]; return '<div class="lc" style="--tc:'+C.c1+'">'+chestHtml(C,"width:56px;height:44px;margin:4px auto")+'<small>'+C.name+'</small></div>'; }).join("")+'</div>':'';
   const st='<div class="statgrid"><div class="stat">Besiegte Gegner<b>'+S.stats.kills+'</b></div><div class="stat">Gold verdient<b>'+S.stats.earned+'</b></div><div class="stat">Kristalle<b>+'+S.krisRun+' 💎</b></div>'+(top&&top.kills?'<div class="stat">Bester Turm<b>'+TT[top.type].icon+' '+top.kills+' Kills</b></div>':'')+'</div>'+(loot?'<h3>Gewonnene Truhen</h3>'+loot:'');
   if(won){
-    overlay('<h1 class="goldtxt">🎉 Gewonnen!</h1><p>Du hast alle '+MAXW+' Wellen abgewehrt!</p>'+st+'<div class="btns"><button class="primary" id="endless">♾️ Endlos weiter (mit Effekt-Karten)</button><button id="again">🏰 Burghof</button></div>',true);
+    overlay('<h1 class="goldtxt">🎉 Gewonnen!</h1><p>Du hast alle '+maxWaves()+' Wellen abgewehrt!</p>'+st+'<div class="btns"><button class="primary" id="endless">♾️ Endlos weiter (mit Effekt-Karten)</button><button id="again">🏰 Burghof</button></div>',true);
     $("endless").onclick=()=>{ S.over=false; S.endless=true; S.nextPerk=25; S.perkQueue=1; saveGame(); hideOverlay(); refresh(); showPerkPick(); };
   } else {
     overlay('<h1 class="goldtxt">💥 Die Burg ist gefallen</h1><p>Du bist bis Welle '+S.wave+' gekommen. 🏆 Rekord: Welle '+(PROF.best[bestKey()]||0)+'</p>'+st+'<div class="btns"><button class="primary" id="retry">Nochmal</button><button id="again">🏰 Burghof</button></div>',true);
