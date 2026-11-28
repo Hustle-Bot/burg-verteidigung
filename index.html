@@ -371,6 +371,7 @@ const PERKS=[
   {id:"eclipse",r:"legendary",icon:"🌑",name:"Sonnenfinsternis",desc:"Alle Bosse haben 30 % weniger Leben",mod:M=>M.bossHp*=.7,unique:1},
   {id:"guard",r:"legendary",icon:"🛡️",name:"Königsgarde",desc:"Pro Welle werden 2 Treffer an der Burg abgefangen",mod:M=>M.shield+=2,unique:1},
   {id:"soul",r:"legendary",icon:"👻",name:"Seelenernte",desc:"+1 % Schaden pro 50 besiegte Gegner (max. +60 %)",mod:M=>M.soul=true,unique:1},
+  {id:"pierceA",r:"legendary",icon:"🏹",name:"Durchschlag",desc:"Pfeile der Bogentürme (auch Elfenturm) fliegen durch: treffen bis zu 3 weitere Gegner dahinter und ignorieren Rüstung. Stapelbar: +3 Gegner pro Karte",mod:M=>M.arrowPierce+=3},
   {id:"mirror",r:"legendary",icon:"🪞",name:"Spiegelschuss",desc:"Jeder Schuss hat 30 % Chance, sich zu spiegeln und ein zweites Ziel zu treffen",mod:M=>M.mirror=true,unique:1},
   {id:"blackhole",r:"legendary",icon:"🌀",name:"Schwarzes Loch",desc:"Alle 15 s entsteht ein Schwarzes Loch beim vordersten Gegner: zieht Gegner zurück und verletzt sie",mod:M=>M.hole=true,unique:1},
   {id:"permafrost",r:"legendary",icon:"🧊",name:"Permafrost",desc:"Verlangsamte Gegner nehmen 50 % mehr Schaden",mod:M=>M.permafrost=true,unique:1},
@@ -570,7 +571,7 @@ let achs={}; try{ achs=JSON.parse(LS.get("bv_ach","{}"))||{}; }catch(e){ achs={}
 const bestKey=()=>S.mode+"_"+S.map+"_"+S.diff;
 const perksOn=()=>S.mode==="endless"||S.endless;
 
-function freshMods(){ return {dmgMul:1,dmgFlat:0,rateMul:1,rangeMul:1,costMul:1,upMul:1,goldMul:1,mineMul:1,spellCd:1,crit:0,frostAll:false,cannonAir:false,
+function freshMods(){ return {arrowPierce:0,dmgMul:1,dmgFlat:0,rateMul:1,rangeMul:1,costMul:1,upMul:1,goldMul:1,mineMul:1,spellCd:1,crit:0,frostAll:false,cannonAir:false,
   fire:false,chainProc:0,double:false,slowAll:0,rain:false,rainInt:12,regen:0,typeDmg:Object.fromEntries(TKEYS.map(k=>[k,1])),slowAdd:0,extraTargets:0,
   interest:false,heroMul:1,pierce:false,bossMul:1,meteorMul:1,execute:0,phoenix:false,
   typeRange:Object.fromEntries(TKEYS.map(k=>[k,1])),waveGold:0,pushMul:1,rampMul:1,auraAdd:0,startLvl:1,poisonSpread:false,deathExplode:false,killBonus:false,bossHp:1,shield:0,soul:false,heroCdMul:1,tierAdd:0}; }
@@ -1018,7 +1019,7 @@ function damage(e,d,src,opts){
   if(ET[e.type].dodge&&!opts.quiet&&!opts.chain&&!opts.pierce&&Math.random()<ET[e.type].dodge){ if(SET.texts&&S.texts.length<30&&Math.random()<.3) addText(e.x,e.y-.35,"Verfehlt!","#cfd8ff"); return 0; }
   if(M.permafrost&&S.time<e.slowUntil) d*=1.5;
   if(M.giant&&!opts.quiet&&!opts.chain) d+=e.max*(ET[e.type].boss?.005:.02);
-  const pierce=opts.pierce||M.pierce||(src&&(src.type==="ballista"||(src.st&&src.st.pierceS)));
+  const pierce=opts.pierce||M.pierce||(src&&((M.arrowPierce&&src.type==="arrow")||src.type==="ballista"||(src.st&&src.st.pierceS)));
   const eff=pierce?d:Math.max(d*.25,d-e.armor);
   const done=Math.min(eff,e.hp); e.hp-=eff; if(!opts.quiet) e.hitT=.12;
   if(src) src.dmg=(src.dmg||0)+done;
@@ -1054,6 +1055,10 @@ function applyHitMods(e,dmg,src){
 }
 function hit(s){
   const M=S.mods;
+  if(M.arrowPierce&&s.type==="arrow"&&s.src&&s.src.x!==undefined){ const dx=s.tx-s.src.x, dy=s.ty-s.src.y, L=Math.hypot(dx,dy)||1, ux=dx/L, uy=dy/L, c=[];
+    for(const e of S.enemies){ if(e.dead||e===s.tg||(e.fly&&!s.air)) continue; const rx=e.x-s.tx, ry=e.y-s.ty, al=rx*ux+ry*uy; if(al<-.15||al>3.2) continue; if(Math.abs(rx*uy-ry*ux)<.38+e.r*.5) c.push([al,e]); }
+    if(c.length){ c.sort((a,b)=>a[0]-b[0]); let d=s.dmg, last=null; for(const [,e] of c.slice(0,M.arrowPierce)){ d*=.9; damage(e,d,s.src,{pierce:1}); applyHitMods(e,d,s.src); last=e; }
+      if(last&&S.bolts.length<40) S.bolts.push({pts:[{x:s.tx,y:s.ty},{x:last.x,y:last.y}],t:0,life:.12,c:"255,236,170"}); } }
   if(s.splash){
     for(const e of S.enemies) if(!e.dead && (!e.fly||s.air) && Math.hypot(e.x-s.tx,e.y-s.ty)<=s.splash+e.r*.5) damage(e,s.dmg,s.src);
     addFx({x:s.tx,y:s.ty,r:s.splash,t:0,life:.35,c:"255,150,50"});
@@ -1213,7 +1218,7 @@ function modSummary(){
   if(M.slowAll) add("Gegner langsamer",pct(M.slowAll));
   if(M.regen) add("Leben pro Welle","+"+M.regen);
   if(M.extraTargets) add("Extra-Ziele","+"+M.extraTargets);
-  for(const [k,l] of [["fire","🔥 Feuerbälle"],["double","🏹 Doppelschuss"],["frostAll","🧊 Frostpfeile"],["cannonAir","🛩️ Flak"],["pierce","🪓 Rüstungsbrecher"],["interest","🏦 Zinsen"],["phoenix","🕊️ Phönix"],["rain","☄️ Meteorregen"],["mirror","🪞 Spiegelschuss"],["hole","🌀 Schwarzes Loch"],["permafrost","🧊 Permafrost"],["giant","🗡️ Riesentöter"],["overdrive","🚀 Overdrive"],["soulfire","💙 Seelenfeuer"],["nova","💥 Supernova"],["timestop","🕰️ Zeitstillstand"],["growth","🌳 Ewiges Wachstum"],["prism","🌈 Elementarfürst"]]) if(M[k]) add(l,"aktiv");
+  for(const [k,l] of [["fire","🔥 Feuerbälle"],["double","🏹 Doppelschuss"],["frostAll","🧊 Frostpfeile"],["cannonAir","🛩️ Flak"],["pierce","🪓 Rüstungsbrecher"],["interest","🏦 Zinsen"],["phoenix","🕊️ Phönix"],["rain","☄️ Meteorregen"],["arrowPierce","🏹 Durchschlag"],["mirror","🪞 Spiegelschuss"],["hole","🌀 Schwarzes Loch"],["permafrost","🧊 Permafrost"],["giant","🗡️ Riesentöter"],["overdrive","🚀 Overdrive"],["soulfire","💙 Seelenfeuer"],["nova","💥 Supernova"],["timestop","🕰️ Zeitstillstand"],["growth","🌳 Ewiges Wachstum"],["prism","🌈 Elementarfürst"]]) if(M[k]) add(l,"aktiv");
   return out.length?'<h3>Gesamtwerte</h3><div class="statgrid">'+out.join("")+'</div>':'';
 }
 function showPerkList(back){
